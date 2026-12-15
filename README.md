@@ -142,30 +142,84 @@ components close to the relevant feature where practical.
 
 ## Development environment
 
-The local environment will use Docker Compose.
+The local environment runs entirely in Docker Compose. No PHP, Composer,
+or Node.js installation is required on the host.
 
-Planned services:
+### Services
 
-  -----------------------------------------------------------------------
-  Service                             Responsibility
-  ----------------------------------- -----------------------------------
-  `nginx`                             HTTP entry point and PHP-FPM proxy
+| Service    | Responsibility                         | Host port |
+|------------|----------------------------------------|-----------|
+| `nginx`    | HTTP entry point, proxies to PHP-FPM   | 8080      |
+| `app`      | PHP 8.3 FPM, Laravel, Composer         | –         |
+| `database` | PostgreSQL 17 (`postgres_data` volume) | 5432      |
+| `node`     | Vite dev server (`npm run dev`)        | 5173      |
 
-  `app`                               PHP-FPM and Laravel application
+The Laravel application lives in `src/`, which is mounted into the
+`app`, `nginx`, and `node` containers.
 
-  `database`                          PostgreSQL
+### Prerequisites
 
-  `node`                              Vite development server and
-                                      frontend tooling, if kept as a
-                                      separate service
-  -----------------------------------------------------------------------
+-   Docker with Docker Compose v2
+-   Free host ports: 8080, 5432, 5173
 
-Use a named Docker volume for PostgreSQL data so that container
-recreation does not remove the development database.
+### First-time setup
 
-The exact Docker setup, ports, health checks, networks, volume names,
-and environment variables will be documented during the Foundation
-phase.
+```bash
+# 1. Docker Compose settings (database credentials)
+cp .env.example .env
+
+# 2. Laravel settings – DB_* values must match the root .env
+cp src/.env.example src/.env
+
+# 3. Build and start the containers
+docker compose up -d --build
+
+# 4. Install PHP dependencies and prepare the application
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
+```
+
+The `node` container installs npm dependencies and starts Vite
+automatically. Open <http://localhost:8080>.
+
+> Do not use `composer setup` from `src/composer.json`: it runs `npm`
+> inside the `app` container, which has no Node.js. Frontend
+> dependencies are handled by the `node` container.
+
+### Common commands
+
+| Task                       | Command                                             |
+|----------------------------|-----------------------------------------------------|
+| Start / stop               | `docker compose up -d` / `docker compose down`      |
+| Follow Vite logs           | `docker compose logs -f node`                       |
+| Artisan                    | `docker compose exec app php artisan <command>`     |
+| Composer                   | `docker compose exec app composer <command>`        |
+| npm (add a package)        | `docker compose exec node npm install <package>`    |
+| Run tests (Pest)           | `docker compose exec app php artisan test`          |
+| Format code (Pint)         | `docker compose exec app ./vendor/bin/pint`         |
+| Check formatting only      | `docker compose exec app ./vendor/bin/pint --test`  |
+| Static analysis (Larastan) | `docker compose exec app composer analyse`          |
+| TypeScript type check      | `docker compose exec node npm run typecheck`        |
+| Production asset build     | `docker compose exec node npm run build`            |
+| Reset the database         | `docker compose exec app php artisan migrate:fresh` |
+
+Use `exec` for running containers. If the `node` container is not
+running, use `docker compose run --rm node <command>` instead.
+
+`docker compose down -v` also deletes the `postgres_data` volume and
+therefore the local database.
+
+### Troubleshooting
+
+-   **Page loads without styles or JavaScript:** check that the `node`
+    container is running (`docker compose ps`) and that
+    `src/public/hot` contains `http://localhost:5173`.
+-   **Database connection refused:** `DB_HOST` in `src/.env` must be
+    `database` (the service name), not `127.0.0.1`.
+-   **Port already in use:** another local service is using 8080,
+    5432, or 5173. Stop it or change the port mapping in
+    `docker-compose.yml`.
 
 ## Database
 
