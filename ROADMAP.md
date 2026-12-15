@@ -77,7 +77,7 @@ from the legacy application rather than assumptions.
 -   [X] Add a basic application layout and health-check route.
 -   [X] Add Laravel Pint.
 -   [X] Add Pest and verify a test can run.
--   [ ] Add Larastan / PHPStan with an initial practical baseline.
+-   [X] Add Larastan / PHPStan with an initial practical baseline.
 -   [ ] Document setup and common Docker commands in the README.
 
 ### Deliverables
