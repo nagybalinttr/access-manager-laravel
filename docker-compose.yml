@@ -1,0 +1,67 @@
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: access-manager-app
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - access-manager
+
+  nginx:
+    image: nginx:alpine
+    container_name: access-manager-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - access-manager
+
+  database:
+    image: postgres:17-alpine
+    container_name: access-manager-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-access_manager}
+      POSTGRES_USER: ${DB_USERNAME:-access_manager}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-access_manager} -d ${DB_DATABASE:-access_manager}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - access-manager
+
+  node:
+    image: node:22-alpine
+    container_name: access-manager-node
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    networks:
+      - access-manager
+
+volumes:
+  postgres_data:
+
+networks:
+  access-manager:
+    driver: bridge
