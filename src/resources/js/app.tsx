@@ -1,5 +1,6 @@
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import AppLayout from '@/layouts/AppLayout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Access Manager';
 
@@ -20,6 +21,8 @@ createInertiaApp({
 
         return page;
     },
+
+    layout: () => AppLayout,
 
     setup({ el, App, props }) {
         createRoot(el).render(<App {...props} />);
