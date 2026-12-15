@@ -27,21 +27,21 @@ preserved.
 
 ### Tasks
 
--   [ ] Review the legacy repository structure and application entry
+-   [X] Review the legacy repository structure and application entry
     points.
--   [ ] Run the legacy application locally if practical.
--   [ ] Inventory existing screens and user workflows.
--   [ ] Inspect the legacy SQL dump (`adatok.sql`) and identify tables,
+-   [X] Run the legacy application locally if practical.
+-   [X] Inventory existing screens and user workflows.
+-   [X] Inspect the legacy SQL dump (`adatok.sql`) and identify tables,
     keys, indexes, and relationships.
--   [ ] Identify MySQL-specific SQL, data types, and behaviours.
--   [ ] Document authentication and password-management behaviour.
--   [ ] Document user/profile and category behaviour.
--   [ ] Identify search behaviour and filtering rules.
--   [ ] Identify roles, permissions, protected resources, or other
+-   [X] Identify MySQL-specific SQL, data types, and behaviours.
+-   [X] Document authentication and password-management behaviour.
+-   [X] Document user/profile and category behaviour.
+-   [X] Identify search behaviour and filtering rules.
+-   [X] Identify roles, permissions, protected resources, or other
     access-control concepts, if present.
--   [ ] Separate required functionality from obsolete or unused
+-   [X] Separate required functionality from obsolete or unused
     functionality.
--   [ ] Create an initial domain glossary and feature list.
+-   [X] Create an initial domain glossary and feature list.
 
 ### Deliverables
 
@@ -65,14 +65,13 @@ from the legacy application rather than assumptions.
 
 ### Tasks
 
--   [ ] Create the new repository or initialise the rewrite branch.
--   [ ] Create a Laravel 13 application using PHP 8.3 or newer.
--   [ ] Add Docker Compose configuration.
--   [ ] Create the PHP-FPM image and Dockerfile.
--   [ ] Configure Nginx.
--   [ ] Add PostgreSQL and a persistent database volume.
--   [ ] Configure environment variables and an `.env.example`.
--   [ ] Verify Laravel can connect to PostgreSQL.
+-   [X] Create the new repository or initialise the rewrite branch.
+-   [X] Create a Laravel 13 application using PHP 8.3 or newer.
+-   [X] Add Docker Compose configuration.
+-   [X] Configure Nginx.
+-   [X] Add PostgreSQL and a persistent database volume.
+-   [X] Configure environment variables and an `.env.example`.
+-   [X] Verify Laravel can connect to PostgreSQL.
 -   [ ] Install and configure Inertia.js, React, and TypeScript.
 -   [ ] Configure Vite and Tailwind CSS.
 -   [ ] Add a basic application layout and health-check route.
