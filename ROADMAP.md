@@ -72,10 +72,10 @@ from the legacy application rather than assumptions.
 -   [X] Add PostgreSQL and a persistent database volume.
 -   [X] Configure environment variables and an `.env.example`.
 -   [X] Verify Laravel can connect to PostgreSQL.
--   [ ] Install and configure Inertia.js, React, and TypeScript.
--   [ ] Configure Vite and Tailwind CSS.
--   [ ] Add a basic application layout and health-check route.
--   [ ] Add Laravel Pint.
+-   [X] Install and configure Inertia.js, React, and TypeScript.
+-   [X] Configure Vite and Tailwind CSS.
+-   [X] Add a basic application layout and health-check route.
+-   [X] Add Laravel Pint.
 -   [ ] Add Pest and verify a test can run.
 -   [ ] Add Larastan / PHPStan with an initial practical baseline.
 -   [ ] Document setup and common Docker commands in the README.
