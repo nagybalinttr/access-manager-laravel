@@ -78,7 +78,7 @@ from the legacy application rather than assumptions.
 -   [X] Add Laravel Pint.
 -   [X] Add Pest and verify a test can run.
 -   [X] Add Larastan / PHPStan with an initial practical baseline.
--   [ ] Document setup and common Docker commands in the README.
+-   [X] Document setup and common Docker commands in the README.
 
 ### Deliverables
 
