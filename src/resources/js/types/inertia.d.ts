@@ -13,6 +13,7 @@ declare module '@inertiajs/core' {
             auth: {
                 user: AuthUser | null;
             };
+            status: string | null;
         };
     }
 }
