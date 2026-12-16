@@ -25,6 +25,12 @@ class IdentityServiceProvider extends ServiceProvider
 
         Fortify::loginView(fn () => Inertia::render('Identity/Login'));
         Fortify::registerView(fn () => Inertia::render('Identity/Register'));
+        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Identity/ForgotPassword'));
+        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Identity/ResetPassword', [
+            'token' => $request->route('token'),
+            'email' => $request->string('email')->value(),
+        ]));
+
         $this->loadRoutesFrom(__DIR__.'/routes.php');
 
         RateLimiter::for('login', function (Request $request) {

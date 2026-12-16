@@ -31,7 +31,16 @@ app/Modules/Categories/
 └── Requests/                       Form Requests (validation)
 ```
 
-Create a directory only when it gets its first file.
+Create a directory only when it gets its first file — including
+`routes.php`, which is created when the module gets its first own route.
+
+**Exception — `Identity/Fortify/`:** classes that implement Laravel
+Fortify contracts (`CreateNewUser`, `UpdateUserPassword`, …). They keep
+Fortify's method names (`create`, `update`, `reset`) instead of
+`handle()`, so they are not Actions and do not live in `Actions/`.
+Fortify registers its own routes (`/login`, `/register`, `/user/password`,
+…); `IdentityServiceProvider` only tells Fortify which classes and Inertia
+pages to use.
 
 ### Registration
 
@@ -61,13 +70,32 @@ Create a directory only when it gets its first file.
 | Form Request   | `Store` / `Update` + model + `Request`                     | `StoreCategoryRequest`                    |
 | Policy         | Model + `Policy`                                           | `CategoryPolicy`                          |
 | URL            | Plural, kebab-case                                         | `/categories`, `/categories/{category}`   |
-| Route name     | `{module}.{action}` with resource action names             | `categories.index`, `categories.store`    |
+| Route name     | `{resource}.{action}` with resource action names           | `categories.index`, `profile.edit`        |
 | Table          | Plural, snake_case                                         | `categories`                              |
 | Inertia page   | `resources/js/pages/{Module}/{Page}.tsx`                   | `pages/Categories/Index.tsx`              |
 | Feature test   | `tests/Feature/{Module}/{Behaviour}Test.php`               | `tests/Feature/Categories/ListCategoriesTest.php` |
 
 Resource action names: `index`, `create`, `store`, `show`, `edit`,
 `update`, `destroy`.
+
+Protected routes use **one** middleware call:
+`Route::middleware(['web', 'auth'])`. Chaining
+`->middleware('web')->middleware('auth')` replaces the first call — the
+route would lose the `web` group (no session, no CSRF, no Inertia).
+
+### Models and factories
+
+Models live in their module (`App\Modules\Identity\Models\User`), but
+factories stay in `database/factories`. Laravel cannot guess the pairing
+for module models, so both sides declare it:
+
+```php
+#[UseFactory(UserFactory::class)]   // on the model
+#[UseModel(User::class)]            // on the factory
+```
+
+Without them `User::factory()` fails with
+`Class "Database\Factories\Modules\…Factory" not found`.
 
 ## Actions
 
@@ -128,7 +156,20 @@ Code goes into `app/Shared` only if **all** of the following hold:
 | Migrations, factories, seeders | `database/`                        | Laravel tooling (`make:migration`, factory discovery) works there by default. |
 | React pages            | `resources/js/pages/{Module}/`             | Vite and the Inertia page resolver work from `resources/js`.    |
 | Shared React code      | `resources/js/components`, `layouts`, `types` | Used across modules.                                         |
-| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. |
+| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. |
+
+## Application shell: shared Inertia props
+
+`App\Http\Middleware\HandleInertiaRequests::share()` sends to every page:
+
+| Prop        | Content                                                      |
+|-------------|--------------------------------------------------------------|
+| `appName`   | `config('app.name')`                                         |
+| `auth.user` | `id`, `name`, `email` of the logged-in user, or `null`. Fields are listed explicitly — props are visible in the page HTML. |
+| `status`    | The session `status` flash message (e.g. from Fortify), or `null` |
+| `errors`    | Validation errors (added by Inertia). Forms on pages with several forms read their own error bag via `errorBag`. |
+
+Keep `resources/js/types/inertia.d.ts` in sync when adding a shared prop.
 
 ## Adding a new module
 
