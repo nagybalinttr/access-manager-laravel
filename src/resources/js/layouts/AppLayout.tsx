@@ -22,7 +22,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                 <Link href="/categories" className="hover:text-slate-900">
                                     Categories
                                 </Link>
-                                <span className="text-slate-400">{auth.user.name}</span>
+                                <Link href="/profile" className="hover:text-slate-900">
+                                    {auth.user.name}
+                                </Link>
                                 <Link
                                     href="/logout"
                                     method="post"

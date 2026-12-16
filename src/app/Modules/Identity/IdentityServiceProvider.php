@@ -25,6 +25,7 @@ class IdentityServiceProvider extends ServiceProvider
 
         Fortify::loginView(fn () => Inertia::render('Identity/Login'));
         Fortify::registerView(fn () => Inertia::render('Identity/Register'));
+        $this->loadRoutesFrom(__DIR__.'/routes.php');
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));

@@ -129,13 +129,13 @@ Laravel-supported components.
 
 ### Tasks
 
--   [ ] Select and install the appropriate Laravel authentication
+-   [X] Select and install the appropriate Laravel authentication
     backend (e.g. Fortify) with React/Inertia pages.
--   [ ] Implement registration.
--   [ ] Implement login and logout.
+-   [X] Implement registration.
+-   [X] Implement login and logout.
 -   [ ] Implement password reset, if required.
--   [ ] Implement profile editing (name, email).
--   [ ] Implement password change.
+-   [X] Implement profile editing (name, email).
+-   [X] Implement password change.
 -   [ ] Log users out after 15 minutes of inactivity (D7).
 -   [ ] Configure session and password security.
 -   [ ] Add authentication and profile feature tests.
