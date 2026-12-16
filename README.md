@@ -7,7 +7,7 @@ The project is intended both as a maintainable replacement for the
 legacy application and as a practical learning project for modern PHP,
 Laravel, Docker, PostgreSQL, React, and Inertia.js.
 
-> **Project status:** Phase 2 --- Modular application structure\
+> **Project status:** Phase 3 --- Identity\
 > **Architecture:** Modular monolith\
 > **Frontend:** Inertia.js + React + TypeScript\
 > **Database:** PostgreSQL
@@ -85,32 +85,20 @@ and the decisions behind them are documented in
 -   Use Policies and Gates for authorization.
 -   Prefer database constraints and transactions for data integrity.
 
-### Suggested backend layout
-
-The exact structure will be confirmed during the foundation phase. A
-possible starting point is:
+### Backend layout
 
 ``` text
 app/
-├── Modules/
-│   ├── Identity/
-│   │   ├── Actions/
-│   │   ├── Controllers/
-│   │   ├── Requests/
-│   │   ├── Models/
-│   │   ├── Policies/
-│   │   └── routes.php
-│   ├── Categories/
-│   └── Secrets/
-├── Shared/
-│   ├── Contracts/
-│   ├── Exceptions/
-│   └── Support/
-└── Providers/
+├── Modules/          business modules (Identity, Categories, Secrets)
+│   └── Categories/   reference implementation
+├── Shared/           technical code used by ≥ 2 modules (created when needed)
+├── Http/             application shell: middleware, shared Inertia props
+└── Providers/        application shell: service providers
 ```
 
-This is a guide, not a requirement to create every directory
-immediately. Add structure when the module needs it.
+Module structure, naming, dependency rules, and the checklist for adding
+a module are documented in [docs/modules.md](docs/modules.md). The rules
+are enforced by architecture tests.
 
 ### Frontend organisation
 
@@ -118,7 +106,7 @@ Inertia will connect Laravel routes and controllers to React page
 components. A separate frontend application and public REST API are not
 planned for the initial version.
 
-Suggested frontend layout:
+Frontend layout (pages are grouped by module):
 
 ``` text
 resources/js/
@@ -295,5 +283,7 @@ complete. See the [roadmap](ROADMAP.md) for the current phase.
     deliverables, and acceptance criteria.
 -   [Domain and module decisions](docs/domain.md) --- purpose,
     glossary, modules, and design decisions.
+-   [Module conventions](docs/modules.md) --- structure, naming,
+    dependency rules, and how to add a module.
 -   [Legacy feature list](docs/legacy-feature-list.md) --- features
     found in the legacy application.
