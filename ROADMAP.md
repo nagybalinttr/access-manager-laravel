@@ -133,13 +133,13 @@ Laravel-supported components.
     backend (e.g. Fortify) with React/Inertia pages.
 -   [X] Implement registration.
 -   [X] Implement login and logout.
--   [ ] Implement password reset, if required.
+-   [X] Implement password reset, if required.
 -   [X] Implement profile editing (name, email).
 -   [X] Implement password change.
--   [ ] Log users out after 15 minutes of inactivity (D7).
--   [ ] Configure session and password security.
--   [ ] Add authentication and profile feature tests.
--   [ ] Verify guest and authenticated route behaviour.
+-   [X] Log users out after 15 minutes of inactivity (D7).
+-   [X] Configure session and password security.
+-   [X] Add authentication and profile feature tests.
+-   [X] Verify guest and authenticated route behaviour.
 
 ### Deliverables
 
@@ -162,6 +162,8 @@ mechanisms is introduced.
 ### Tasks
 
 -   [ ] Design the category schema (owned by a user).
+-   [ ] Decide whether tests should run against PostgreSQL instead of
+    in-memory SQLite once PostgreSQL-specific constraints are used.
 -   [ ] Implement migrations, models, factories, and seeders.
 -   [ ] Implement category listing with pagination.
 -   [ ] Implement create, edit, and delete.
@@ -233,6 +235,11 @@ Revisit only if the requirement changes.
 -   [ ] Check mass-assignment protection and input validation.
 -   [ ] Review secret encryption and `APP_KEY` handling.
 -   [ ] Review CSRF, session, and cookie settings.
+-   [ ] Decide on user enumeration: the password reset form reveals
+    whether an email is registered (registration does too).
+-   [ ] Decide whether the server should ignore a manually sent
+    `remember` flag on login (the UI no longer offers it, D7).
+-   [ ] Consider two-factor authentication or passkeys (D12).
 -   [ ] Review database constraints and transaction boundaries.
 -   [ ] Run the full Pest test suite.
 -   [ ] Run Pint and Larastan / PHPStan.

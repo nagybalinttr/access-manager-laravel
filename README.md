@@ -189,6 +189,7 @@ automatically. Open <http://localhost:8080>.
 | TypeScript type check      | `docker compose exec node npm run typecheck`        |
 | Production asset build     | `docker compose exec node npm run build`            |
 | Reset the database         | `docker compose exec app php artisan migrate:fresh` |
+| Read sent emails (log mailer) | `docker compose exec app tail -n 80 storage/logs/laravel.log` |
 
 Use `exec` for running containers. If the `node` container is not
 running, use `docker compose run --rm node <command>` instead.
@@ -237,6 +238,12 @@ Authentication and authorization are separate concerns:
 
 -   Authentication establishes who the user is.
 -   Authorization determines what the user is allowed to do.
+
+Authentication is provided by **Laravel Fortify** (headless) with
+React/Inertia pages in the Identity module: registration, login,
+logout, password reset by email, profile editing, and password change.
+Users are logged out after 15 minutes of inactivity; there is no
+"Remember me". See [docs/domain.md](docs/domain.md) (D7, D10--D12).
 
 There are no roles: every user has the same capabilities. The core
 authorization rule is ownership --- a user may access only their own

@@ -49,9 +49,12 @@ Not planned as separate modules:
 | D4 | Profile editing and password change belong to **Identity**.                                   | Closely tied to authentication; no admin user management exists.                                    |
 | D5 | Sensitive secret fields are encrypted at rest with Laravel's `encrypted` casts (`APP_KEY`).   | Replaces the legacy hard-coded key and the removed `mcrypt` extension.                              |
 | D6 | User passwords are hashed with Laravel's hasher (bcrypt/argon2).                              | The legacy `hash_hmac('sha512', password, username)` is a fast hash and unsuitable for passwords.   |
-| D7 | Users are logged out after **15 minutes of inactivity**.                                       | Required by the legacy feature list (legacy session lifetime was 7200 s).                           |
+| D7 | Users are logged out after **15 minutes of inactivity**: `SESSION_LIFETIME=15` (sliding), no "Remember me". An expired form token (HTTP 419) redirects to the login page. | Required by the legacy feature list (legacy session lifetime was 7200 s). A remember cookie would bypass the timeout. |
 | D8 | The secret generator runs in the browser using `crypto.getRandomValues()`.                     | The legacy generator used `Math.random()`, which is not cryptographically secure.                   |
 | D9 | Legacy data is **not migrated**.                                                              | Not required; legacy data is encrypted with `mcrypt`, which no longer exists in supported PHP.      |
+| D10 | Authentication uses **Laravel Fortify** (headless) with our own Inertia pages.                | Laravel-maintained auth backend; the React starter kit uses it too. No custom password handling.    |
+| D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). | Users must not be locked out; reset does not lose secrets because encryption uses `APP_KEY` (D5).   |
+| D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; candidate for Phase 7.                                                        |
 
 ## Legacy reference
 

@@ -1,11 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 export default function Login() {
+    const { status } = usePage().props;
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
-        remember: false,
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -22,6 +22,8 @@ export default function Login() {
 
             <div className="mx-auto max-w-sm rounded-xl bg-white p-8 shadow-sm">
                 <h1 className="text-2xl font-semibold">Log in</h1>
+
+                {status && <p className="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-800">{status}</p>}
 
                 <form onSubmit={submit} className="mt-6 space-y-4">
                     <div>
@@ -57,14 +59,11 @@ export default function Login() {
                         {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            checked={data.remember}
-                            onChange={(event) => setData('remember', event.target.checked)}
-                        />
-                        Remember me
-                    </label>
+                    <div className="text-right text-sm">
+                        <Link href="/forgot-password" className="text-slate-600 underline">
+                            Forgot your password?
+                        </Link>
+                    </div>
 
                     <button
                         type="submit"
