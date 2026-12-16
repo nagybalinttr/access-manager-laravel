@@ -1,4 +1,6 @@
- Legacy features:
+> Decisions and module mapping: see [domain.md](domain.md).
+
+Legacy features:
 - [ ] Register
 - [ ] Login
 - [ ] Logout
