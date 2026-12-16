@@ -7,7 +7,7 @@ The project is intended both as a maintainable replacement for the
 legacy application and as a practical learning project for modern PHP,
 Laravel, Docker, PostgreSQL, React, and Inertia.js.
 
-> **Project status:** Planning\
+> **Project status:** Phase 2 --- Modular application structure\
 > **Architecture:** Modular monolith\
 > **Frontend:** Inertia.js + React + TypeScript\
 > **Database:** PostgreSQL
@@ -56,18 +56,17 @@ The application will start as a **modular monolith**: one Laravel
 application and one deployable unit, organised around business
 capabilities.
 
-Initial candidate modules:
+Modules:
 
--   **Identity** --- authentication-related capabilities such as
-    registration, login, logout, password reset, and email verification.
--   **User Management** --- user profiles and user administration.
--   **Categories** --- category-related functionality found in the
-    legacy application.
--   **Search** --- search and filtering capabilities.
+-   **Identity** --- registration, login, logout, inactivity logout,
+    profile editing, and password change.
+-   **Categories** --- the user's own categories for organising secrets,
+    including search.
+-   **Secrets** --- the user's own secrets, stored encrypted.
 
-These are provisional boundaries. They must be validated against the
-legacy source code, SQL schema, and actual business rules before
-implementation.
+Dependency direction: Secrets → Categories → Identity. The boundaries
+and the decisions behind them are documented in
+[docs/domain.md](docs/domain.md).
 
 ### Module design principles
 
@@ -101,9 +100,8 @@ app/
 │   │   ├── Models/
 │   │   ├── Policies/
 │   │   └── routes.php
-│   ├── UserManagement/
 │   ├── Categories/
-│   └── Search/
+│   └── Secrets/
 ├── Shared/
 │   ├── Contracts/
 │   ├── Exceptions/
@@ -130,9 +128,9 @@ resources/js/
 ├── layouts/
 ├── pages/
 │   ├── Auth/
-│   ├── Users/
+│   ├── Profile/
 │   ├── Categories/
-│   └── Search/
+│   └── Secrets/
 ├── hooks/
 └── types/
 ```
@@ -252,9 +250,10 @@ Authentication and authorization are separate concerns:
 -   Authentication establishes who the user is.
 -   Authorization determines what the user is allowed to do.
 
-The exact roles, permissions, resources, and access rules must be
-established by analysing the legacy application. Do not assume that a
-simple user/profile model is sufficient.
+There are no roles: every user has the same capabilities. The core
+authorization rule is ownership --- a user may access only their own
+categories and secrets. Enforce it with Policies and cover it with
+tests.
 
 ## Testing and quality
 
@@ -285,20 +284,16 @@ This is also a learning project: implementation should be understood and
 written incrementally, not generated as a complete application in one
 step.
 
-## Current status and open questions
+## Current status
 
-The following items remain to be confirmed before detailed domain
-design:
-
--   Review the legacy repository and its actual feature behaviour.
--   Inspect the legacy `adatok.sql` database dump and related schema.
--   Confirm what the application manages: users, categories, roles,
-    permissions, resources, or other access-control concepts.
--   Define module boundaries and ownership.
--   Confirm the initial authentication and authorization requirements.
--   Decide whether any legacy data needs to be migrated.
+Phase 0 (legacy discovery) and Phase 1 (project foundation) are
+complete. See the [roadmap](ROADMAP.md) for the current phase.
 
 ## Documentation
 
 -   [Development Roadmap](ROADMAP.md) --- implementation phases,
     deliverables, and acceptance criteria.
+-   [Domain and module decisions](docs/domain.md) --- purpose,
+    glossary, modules, and design decisions.
+-   [Legacy feature list](docs/legacy-feature-list.md) --- features
+    found in the legacy application.

@@ -2,7 +2,7 @@
 
 Implementation plan for the modern Access Manager rewrite.
 
-> **Current status:** Planning\
+> **Current status:** Phase 2\
 > **Approach:** Incremental delivery\
 > **Architecture:** Modular monolith
 
@@ -45,11 +45,9 @@ preserved.
 
 ### Deliverables
 
--   Legacy feature inventory.
--   Legacy database/schema notes.
--   Confirmed business requirements.
--   Initial module boundaries.
--   List of data migration requirements, if any.
+-   Legacy feature inventory --- [docs/legacy-feature-list.md](docs/legacy-feature-list.md).
+-   Legacy schema notes, confirmed requirements, module boundaries, and
+    data migration decision --- [docs/domain.md](docs/domain.md).
 
 ### Exit criteria
 
@@ -107,7 +105,7 @@ overengineering.
 -   [ ] Define rules for module-to-module dependencies.
 -   [ ] Decide how shared code is reviewed and placed in `app/Shared`.
 -   [ ] Add an example module with one route, controller, Action, and
-    test.
+    test (the first slice of the Categories module).
 -   [ ] Add architecture tests or dependency checks where useful.
 -   [ ] Document the conventions.
 
@@ -124,28 +122,29 @@ dependencies are understandable.
 
 ------------------------------------------------------------------------
 
-## Phase 3 --- Identity and authentication
+## Phase 3 --- Identity
 
-**Goal:** Implement secure authentication using Laravel-supported
-components.
+**Goal:** Implement secure authentication and profile management using
+Laravel-supported components.
 
 ### Tasks
 
--   [ ] Confirm authentication requirements from the legacy application.
 -   [ ] Select and install the appropriate Laravel authentication
-    starter.
--   [ ] Implement registration, if required.
+    backend (e.g. Fortify) with React/Inertia pages.
+-   [ ] Implement registration.
 -   [ ] Implement login and logout.
--   [ ] Implement password reset.
--   [ ] Implement email verification if required.
+-   [ ] Implement password reset, if required.
+-   [ ] Implement profile editing (name, email).
+-   [ ] Implement password change.
+-   [ ] Log users out after 15 minutes of inactivity (D7).
 -   [ ] Configure session and password security.
--   [ ] Add authentication feature tests.
+-   [ ] Add authentication and profile feature tests.
 -   [ ] Verify guest and authenticated route behaviour.
 
 ### Deliverables
 
--   Working authentication flows.
--   React/Inertia authentication pages.
+-   Working authentication and profile flows.
+-   React/Inertia authentication and profile pages.
 -   Automated tests for the main authentication scenarios.
 
 ### Exit criteria
@@ -156,126 +155,75 @@ mechanisms is introduced.
 
 ------------------------------------------------------------------------
 
-## Phase 4 --- User management
+## Phase 4 --- Categories
 
-**Goal:** Rebuild user and profile functionality.
-
-### Tasks
-
--   [ ] Confirm user fields and profile behaviour from the legacy
-    system.
--   [ ] Design the PostgreSQL user-related schema.
--   [ ] Create migrations, models, factories, and seeders.
--   [ ] Implement user listing and detail views where required.
--   [ ] Implement profile viewing and editing.
--   [ ] Implement administrative user creation and updates if required.
--   [ ] Add Form Request validation.
--   [ ] Add authorization Policies.
--   [ ] Add feature tests for access restrictions and validation.
--   [ ] Add pagination and filtering where needed.
-
-### Deliverables
-
--   User/profile workflows.
--   Database constraints and indexes.
--   Tests for user-management permissions.
-
-### Exit criteria
-
-Users can perform only the actions allowed by the confirmed business
-rules.
-
-------------------------------------------------------------------------
-
-## Phase 5 --- Categories
-
-**Goal:** Rebuild category-related functionality.
+**Goal:** Let users organise their secrets into their own categories.
 
 ### Tasks
 
--   [ ] Confirm category behaviour and relationships in the legacy
-    application.
--   [ ] Design the category schema.
+-   [ ] Design the category schema (owned by a user).
 -   [ ] Implement migrations, models, factories, and seeders.
--   [ ] Implement category listing and required CRUD operations.
--   [ ] Add validation and authorization.
--   [ ] Add tests for category rules and relationships.
+-   [ ] Implement category listing with pagination.
+-   [ ] Implement create, edit, and delete.
+-   [ ] Implement category search.
+-   [ ] Add Form Request validation and Policies (users access only
+    their own categories).
+-   [ ] Add tests for validation, ownership, and search.
 -   [ ] Implement the corresponding Inertia pages.
 
 ### Deliverables
 
 -   Category workflows.
--   Tested database relationships and business rules.
+-   Tested ownership rules and database constraints.
 
 ### Exit criteria
 
-Category behaviour matches the confirmed requirements, including
-validation and access rules.
+Users can manage only their own categories, and the behaviour is covered
+by tests.
 
 ------------------------------------------------------------------------
 
-## Phase 6 --- Search
+## Phase 5 --- Secrets
 
-**Goal:** Rebuild the legacy search capabilities with predictable
-behaviour.
+**Goal:** Let users store, view, and manage their secrets securely.
 
 ### Tasks
 
--   [ ] Document searchable fields and expected matching behaviour.
--   [ ] Define filters, sorting, and pagination.
--   [ ] Implement query logic in the owning module.
--   [ ] Add appropriate PostgreSQL indexes based on actual queries.
--   [ ] Evaluate PostgreSQL full-text search only if the requirements
-    justify it.
--   [ ] Add tests for search results, filters, sorting, and
-    authorization.
--   [ ] Implement the Inertia search interface.
+-   [ ] Design the secret schema: `user_id`, optional `category_id`
+    (D1, D2), fixed fields (D3).
+-   [ ] Encrypt sensitive fields at rest with `encrypted` casts (D5).
+-   [ ] Implement migrations, models, factories, and seeders.
+-   [ ] Implement secret listing with pagination and category filter.
+-   [ ] Implement create, edit, and delete.
+-   [ ] Implement reveal/hide and copy-to-clipboard in the UI.
+-   [ ] Implement the secret generator in the browser (D8).
+-   [ ] Add Form Request validation and Policies (users access only
+    their own secrets).
+-   [ ] Add tests for validation, ownership, encryption, and category
+    deletion behaviour.
+-   [ ] Implement the corresponding Inertia pages.
 
 ### Deliverables
 
--   Search and filtering workflows.
--   Relevant indexes.
--   Automated search tests.
+-   Secret workflows.
+-   Encrypted storage of sensitive fields.
+-   Tests for ownership and encryption.
 
 ### Exit criteria
 
-Search results are correct, access-controlled, and performant for the
-expected data volume.
+Users can manage only their own secrets, sensitive fields are never
+stored in plain text, and deleting a category does not delete secrets.
 
 ------------------------------------------------------------------------
 
-## Phase 7 --- Data migration (if required)
+## Phase 6 --- Data migration (not required)
 
-**Goal:** Move legacy data safely into PostgreSQL, if existing data must
-be retained.
-
-### Tasks
-
--   [ ] Confirm whether production or historical legacy data must be
-    migrated.
--   [ ] Map legacy tables and columns to the new schema.
--   [ ] Define transformations for incompatible MySQL data types.
--   [ ] Plan ID and relationship preservation.
--   [ ] Build a repeatable import process.
--   [ ] Validate record counts and relationships.
--   [ ] Test invalid, incomplete, and duplicate records.
--   [ ] Document backup, rollback, and cutover procedures.
-
-### Deliverables
-
--   Repeatable migration/import procedure.
--   Data validation report.
--   Cutover and rollback plan, if applicable.
-
-### Exit criteria
-
-Migrated data is verified and the import can be repeated safely. If no
-legacy data needs to be retained, document that this phase is not
-required.
+Legacy data is not migrated (D9). This phase is intentionally skipped.
+Revisit only if the requirement changes.
 
 ------------------------------------------------------------------------
 
-## Phase 8 --- Security and quality hardening
+## Phase 7 --- Security and quality hardening
 
 **Goal:** Improve confidence in the application before release.
 
@@ -283,7 +231,7 @@ required.
 
 -   [ ] Review authentication and authorization paths.
 -   [ ] Check mass-assignment protection and input validation.
--   [ ] Review file upload handling if applicable.
+-   [ ] Review secret encryption and `APP_KEY` handling.
 -   [ ] Review CSRF, session, and cookie settings.
 -   [ ] Review database constraints and transaction boundaries.
 -   [ ] Run the full Pest test suite.
@@ -306,7 +254,7 @@ automated coverage.
 
 ------------------------------------------------------------------------
 
-## Phase 9 --- Release and operations
+## Phase 8 --- Release and operations
 
 **Goal:** Prepare the application for deployment and ongoing
 maintenance.
@@ -352,12 +300,10 @@ A feature is considered complete when:
 
 ## Immediate next steps
 
-1.  Complete Phase 0 by inspecting the legacy repository and SQL schema.
-2.  Confirm the application's actual access-management domain and
-    required workflows.
-3.  Finalise module boundaries and the initial database model.
-4.  Start Phase 1 and build the Docker/Laravel/PostgreSQL/Inertia
-    foundation.
+1.  Complete Phase 2: module structure, conventions, and the first
+    Categories slice as the example module.
+2.  Start Phase 3 (Identity), since Categories and Secrets are owned by
+    users.
 
 ## Notes
 
