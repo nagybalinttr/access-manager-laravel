@@ -6,7 +6,7 @@ type AppLayoutProps = {
 };
 
 export default function AppLayout({ children }: AppLayoutProps) {
-    const { appName } = usePage().props;
+    const { appName, auth } = usePage().props;
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -16,13 +16,32 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         {appName}
                     </Link>
 
-                    <nav className="flex gap-6 text-sm text-slate-600">
-                        <Link href="/" className="hover:text-slate-900">
-                            Home
-                        </Link>
-                        <Link href="/categories" className="hover:text-slate-900">
-                            Categories
-                        </Link>
+                    <nav className="flex items-center gap-6 text-sm text-slate-600">
+                        {auth.user ? (
+                            <>
+                                <Link href="/categories" className="hover:text-slate-900">
+                                    Categories
+                                </Link>
+                                <span className="text-slate-400">{auth.user.name}</span>
+                                <Link
+                                    href="/logout"
+                                    method="post"
+                                    as="button"
+                                    className="hover:text-slate-900"
+                                >
+                                    Log out
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/login" className="hover:text-slate-900">
+                                    Log in
+                                </Link>
+                                <Link href="/register" className="hover:text-slate-900">
+                                    Register
+                                </Link>
+                            </>
+                        )}
                     </nav>
                 </div>
             </header>
