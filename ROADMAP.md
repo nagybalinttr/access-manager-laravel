@@ -2,7 +2,7 @@
 
 Implementation plan for the modern Access Manager rewrite.
 
-> **Current status:** Phase 2\
+> **Current status:** Phase 3\
 > **Approach:** Incremental delivery\
 > **Architecture:** Modular monolith
 
@@ -99,15 +99,15 @@ overengineering.
 
 ### Tasks
 
--   [ ] Create the initial `app/Modules` structure.
--   [ ] Decide how module route files are registered.
--   [ ] Define module naming and folder conventions.
--   [ ] Define rules for module-to-module dependencies.
--   [ ] Decide how shared code is reviewed and placed in `app/Shared`.
--   [ ] Add an example module with one route, controller, Action, and
+-   [X] Create the initial `app/Modules` structure.
+-   [X] Decide how module route files are registered.
+-   [X] Define module naming and folder conventions.
+-   [X] Define rules for module-to-module dependencies.
+-   [X] Decide how shared code is reviewed and placed in `app/Shared`.
+-   [X] Add an example module with one route, controller, Action, and
     test (the first slice of the Categories module).
--   [ ] Add architecture tests or dependency checks where useful.
--   [ ] Document the conventions.
+-   [X] Add architecture tests or dependency checks where useful.
+-   [X] Document the conventions.
 
 ### Deliverables
 

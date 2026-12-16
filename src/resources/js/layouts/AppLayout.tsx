@@ -20,6 +20,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         <Link href="/" className="hover:text-slate-900">
                             Home
                         </Link>
+                        <Link href="/categories" className="hover:text-slate-900">
+                            Categories
+                        </Link>
                     </nav>
                 </div>
             </header>
