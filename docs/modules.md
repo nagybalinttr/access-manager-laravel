@@ -26,6 +26,7 @@ app/Modules/Categories/
 ├── routes.php                      the module's routes, inside the `web` middleware group
 ├── Actions/                        one use case per class
 ├── Controllers/                    HTTP layer
+├── Middleware/                     HTTP middleware owned by the module (e.g. Identity/IgnoreRememberMe)
 ├── Models/                         Eloquent models
 ├── Policies/                       authorization
 └── Requests/                       Form Requests (validation)
