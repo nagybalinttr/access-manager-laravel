@@ -2,14 +2,28 @@
 
 namespace App\Modules\Categories\Actions;
 
+use App\Modules\Categories\Models\Category;
+use App\Modules\Identity\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
+
 class ListCategories
 {
+    public const PER_PAGE = 10;
+
     /**
-     * @return list<array{id: int, name: string}>
+     * @return LengthAwarePaginator<int, array{id: int, name: string}>
      */
-    public function handle(): array
+    public function handle(User $user): LengthAwarePaginator
     {
-        // Placeholder until categories are stored in the database (Phase 4).
-        return [];
+        return Category::query()
+            ->whereBelongsTo($user)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString()
+            ->through(fn (Category $category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+            ]);
     }
 }
