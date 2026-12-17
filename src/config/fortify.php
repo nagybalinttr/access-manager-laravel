@@ -106,6 +106,8 @@ return [
         'web',
         // D7: no "Remember me", even if the field is sent manually.
         IgnoreRememberMe::class,
+        // M2: rate limits for registration and password forms (IdentityServiceProvider).
+        'throttle:identity-forms',
     ],
 
     /*
