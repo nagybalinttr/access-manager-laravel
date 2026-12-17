@@ -7,7 +7,7 @@ The project is intended both as a maintainable replacement for the
 legacy application and as a practical learning project for modern PHP,
 Laravel, Docker, PostgreSQL, React, and Inertia.js.
 
-> **Project status:** Phase 5 --- Secrets\
+> **Project status:** Phase 7 --- Security and quality hardening\
 > **Architecture:** Modular monolith\
 > **Frontend:** Inertia.js + React + TypeScript\
 > **Database:** PostgreSQL
@@ -62,7 +62,8 @@ Modules:
     profile editing, and password change.
 -   **Categories** --- the user's own categories for organising secrets,
     including search.
--   **Secrets** --- the user's own secrets, stored encrypted.
+-   **Secrets** --- the user's own secrets, stored encrypted, with
+    search, category filter, and a password generator.
 
 Dependency direction: Secrets → Categories → Identity. The boundaries
 and the decisions behind them are documented in
@@ -91,7 +92,7 @@ and the decisions behind them are documented in
 app/
 ├── Modules/          business modules (Identity, Categories, Secrets)
 │   └── Categories/   reference implementation
-├── Shared/           technical code used by ≥ 2 modules (created when needed)
+├── Shared/           technical code used by ≥ 2 modules
 ├── Http/             application shell: middleware, shared Inertia props
 └── Providers/        application shell: service providers
 ```
@@ -102,7 +103,7 @@ are enforced by architecture tests.
 
 ### Frontend organisation
 
-Inertia will connect Laravel routes and controllers to React page
+Inertia connects Laravel routes and controllers to React page
 components. A separate frontend application and public REST API are not
 planned for the initial version.
 
@@ -110,21 +111,19 @@ Frontend layout (pages are grouped by module):
 
 ``` text
 resources/js/
-├── components/
-│   ├── ui/
-│   └── shared/
+├── components/       React components used by several pages
 ├── layouts/
-├── pages/
-│   ├── Auth/
-│   ├── Profile/
+├── lib/              plain TypeScript functions (e.g. the password generator)
+├── pages/            Inertia pages only
+│   ├── Identity/
 │   ├── Categories/
 │   └── Secrets/
-├── hooks/
 └── types/
 ```
 
 Use shared components for genuinely reusable UI. Keep page-specific
-components close to the relevant feature where practical.
+components close to the relevant feature where practical. Details are in
+[docs/modules.md](docs/modules.md).
 
 ## Development environment
 
@@ -293,9 +292,11 @@ step.
 
 ## Current status
 
-Phases 0--4 are complete: project foundation, module structure,
-authentication (Identity), and category management (Categories). See
-the [roadmap](ROADMAP.md) for the current phase.
+Phases 0--5 are complete: project foundation, module structure,
+authentication (Identity), category management (Categories), and
+encrypted secret management (Secrets). Phase 6 (data migration) is
+intentionally skipped. See the [roadmap](ROADMAP.md) for the current
+phase.
 
 ## Documentation
 

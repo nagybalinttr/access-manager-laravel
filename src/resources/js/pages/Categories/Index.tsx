@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import Pagination from '@/components/Pagination';
 import type { Paginated } from '@/types/pagination';
 
 type Category = {
@@ -93,33 +94,9 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
                         ))}
                     </ul>
 
-                    <nav className="mt-4 flex items-center justify-between text-sm text-slate-600">
-                        <p>
-                            Showing {categories.from}–{categories.to} of {categories.total}
-                        </p>
-
-                        <div className="flex gap-2">
-                            <PageLink href={categories.prev_page_url}>Previous</PageLink>
-                            <span className="px-2 py-1">
-                                  Page {categories.current_page} of {categories.last_page}
-                              </span>
-                            <PageLink href={categories.next_page_url}>Next</PageLink>
-                        </div>
-                    </nav>
+                    <Pagination page={categories} />
                 </>
             )}
         </>
-    );
-}
-
-function PageLink({ href, children }: { href: string | null; children: string }) {
-    if (href === null) {
-        return <span className="rounded-md px-3 py-1 text-slate-400">{children}</span>;
-    }
-
-    return (
-        <Link href={href} preserveScroll className="rounded-md bg-white px-3 py-1 shadow-sm hover:bg-slate-50">
-            {children}
-        </Link>
     );
 }

@@ -4,15 +4,18 @@ namespace App\Modules\Secrets\Models;
 
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
+use App\Modules\Secrets\Policies\SecretPolicy;
 use Database\Factories\SecretFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[UseFactory(SecretFactory::class)]
+#[UsePolicy(SecretPolicy::class)]
 #[Fillable(['title', 'username', 'password', 'notes'])]
 #[Hidden(['username', 'password', 'notes'])]
 class Secret extends Model
