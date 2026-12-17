@@ -2,7 +2,7 @@
 
 Implementation plan for the modern Access Manager rewrite.
 
-> **Current status:** Phase 3\
+> **Current status:** Phase 4\
 > **Approach:** Incremental delivery\
 > **Architecture:** Modular monolith
 
@@ -162,7 +162,7 @@ mechanisms is introduced.
 ### Tasks
 
 -   [ ] Design the category schema (owned by a user).
--   [ ] Decide whether tests should run against PostgreSQL instead of
+-   [X] Decide whether tests should run against PostgreSQL instead of
     in-memory SQLite once PostgreSQL-specific constraints are used.
 -   [ ] Implement migrations, models, factories, and seeders.
 -   [ ] Implement category listing with pagination.
