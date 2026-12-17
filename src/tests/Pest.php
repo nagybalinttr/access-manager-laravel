@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -47,4 +48,34 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Forget the user, the session, and the guards the previous request left
+ * in memory, as if the next request came from another browser.
+ */
+function forgetBrowserState(): void
+{
+    app('auth')->forgetGuards();
+    app('session')->forgetDrivers();
+    app()->forgetInstance('session.store');
+}
+
+/**
+ * The next request comes from the browser that holds this session cookie.
+ */
+function inBrowser(string $sessionId): TestCase
+{
+    forgetBrowserState();
+
+    return test()->withCookie(config('session.cookie'), $sessionId);
+}
+
+/**
+ * Send the request like a returning browser: only the session cookie is
+ * kept, nothing from the previous request stays in memory.
+ */
+function visitWithSession(string $uri, string $sessionId): TestResponse
+{
+    return inBrowser($sessionId)->get($uri);
 }

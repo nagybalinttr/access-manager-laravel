@@ -340,7 +340,7 @@ until then it was a private method of `ListCategories`.
 | Migrations, factories, seeders | `database/`                        | Laravel tooling (`make:migration`, factory discovery) works there by default. |
 | React pages            | `resources/js/pages/{Module}/`             | Vite and the Inertia page resolver work from `resources/js`.    |
 | Shared React code      | `resources/js/components`, `layouts`, `lib`, `types` | Used across pages (see below).                          |
-| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. They run against the PostgreSQL database `access_manager_test` (D13). |
+| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. They run against the PostgreSQL database `access_manager_test` (D13). Helpers shared by several test files (e.g. `inBrowser()` for multi-browser session tests) are in `tests/Pest.php`. |
 
 ### Frontend code outside pages
 
