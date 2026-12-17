@@ -1,0 +1,57 @@
+# Security review
+
+Outcome of the Phase 7 security review. Decisions referenced as D1, D2, …
+are in [domain.md](domain.md). This document becomes the security and
+quality checklist at the end of Phase 7.
+
+## Findings
+
+Severity: **High** — undermines a security requirement; **Medium** —
+weakens protection; **Low** — documented, revisited later.
+
+| #  | Severity | Finding                                                                                                   | Status  |
+|----|----------|-----------------------------------------------------------------------------------------------------------|---------|
+| H1 | High     | A manually sent `remember` field created a long-lived remember cookie, bypassing the 15-minute logout (D7). | Fixed: `IgnoreRememberMe` middleware on Fortify routes. |
+| H2 | High     | Secret pages could stay in the browser: `Cache-Control` allowed storing them, and Inertia kept the props (including the password) unencrypted in the browser history. | Fixed: `no-store` and Inertia history encryption on secret pages; history cleared on logout and on the login page. |
+| M1 | Medium   | After a password change or reset, other sessions of the user stay logged in.                               | Open    |
+| M2 | Medium   | Only login is rate limited; registration, password reset, and password change are not.                     | Open    |
+| M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignores everything after 72 bytes.             | Open    |
+| M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Open    |
+| M5 | Medium   | That a secret's category belongs to the same user is enforced only by validation, not by the database.   | Open — to be discussed |
+
+## Low-priority findings
+
+Documented only; revisited later.
+
+| #  | Finding | Note |
+|----|---------|------|
+| L1 | **User enumeration:** the password reset form and registration reveal whether an email is registered. | Open decision. |
+| L2 | **Version disclosure:** responses contain `Server: nginx/<version>` and `X-Powered-By: PHP/<version>`. | Production configuration (Phase 8). |
+| L3 | **Production settings:** `APP_DEBUG=true` and no `SESSION_SECURE_COOKIE` in the development configuration. | Production configuration (Phase 8). |
+| L4 | **`APP_KEY`:** losing it makes every secret unreadable; after a key change, `APP_PREVIOUS_KEYS` keeps old secrets readable, but there is no command to re-encrypt them; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Known limitation; backups in Phase 8. |
+| L5 | **Clipboard:** a copied password stays in the clipboard. | Optional: clear it after a timeout. |
+| L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |
+| L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Optional: a client-side inactivity timer that calls `router.clearHistory()` after 15 minutes. |
+
+## Reviewed without findings
+
+-   **Authorization:** every route with a record uses `can`; lists are
+    scoped to the user; the owner is never taken from the request.
+    Covered by tests acting as a second user.
+-   **Mass assignment:** `#[Fillable]` excludes `user_id` and
+    `category_id`; Fortify actions write only validated fields.
+-   **CSRF:** `web` middleware group, `XSRF-TOKEN` cookie,
+    `SameSite=lax`; an expired token (419) redirects to the login page.
+-   **Session fixation:** the session is regenerated on login and
+    invalidated on logout.
+-   **SQL injection:** queries use the query builder; `LIKE` patterns are
+    escaped (`LikePattern`).
+-   **XSS:** React escapes output; `dangerouslySetInnerHTML` is not used.
+-   **Login:** generic error message, rate limit of 5 attempts per
+    minute per email and IP, emails lowercased (`lowercase_usernames`).
+-   **Storage:** user passwords hashed with bcrypt (12 rounds); secret
+    fields encrypted with AES-256 and a MAC (D5); `APP_KEY` has never
+    been committed.
+-   **Transactions:** every Action performs a single write, so no
+    transaction is needed; deletion behaviour is defined by foreign keys
+    (`CASCADE`, `SET NULL`).

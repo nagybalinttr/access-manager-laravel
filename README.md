@@ -304,5 +304,7 @@ phase.
     glossary, modules, and design decisions.
 -   [Module conventions](docs/modules.md) --- structure, naming,
     dependency rules, and how to add a module.
+-   [Security review](docs/security.md) --- findings of the Phase 7
+    review, their status, and known limitations.
 -   [Legacy feature list](docs/legacy-feature-list.md) --- features
     found in the legacy application.

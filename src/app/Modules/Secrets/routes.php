@@ -3,7 +3,9 @@
 use App\Modules\Secrets\Controllers\SecretController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'auth'])->group(function () {
+// Secret pages contain decrypted passwords: the browser must not store them
+// in its cache (no-store), and Inertia encrypts them in the browser history.
+Route::middleware(['web', 'auth', 'cache.headers:no_store;private', 'inertia.encrypt'])->group(function () {
     Route::get('/secrets', [SecretController::class, 'index'])
         ->name('secrets.index');
     Route::get('/secrets/create', [SecretController::class, 'create'])
