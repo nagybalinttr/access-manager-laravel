@@ -313,6 +313,8 @@ maintenance.
 
 -   [ ] Create production Docker configuration.
 -   [ ] Configure production environment variables and secrets.
+-   [ ] Add the security headers to static files served by nginx
+    (Laravel adds them only to its own responses).
 -   [ ] Configure asset build and deployment process.
 -   [ ] Configure database backups.
 -   [ ] Configure logging and monitoring.
