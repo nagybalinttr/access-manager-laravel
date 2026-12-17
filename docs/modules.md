@@ -83,6 +83,12 @@ Protected routes use **one** middleware call:
 `->middleware('web')->middleware('auth')` replaces the first call — the
 route would lose the `web` group (no session, no CSRF, no Inertia).
 
+**Route order matters.** Laravel uses the first route that matches, and
+`/secrets/{secret}` also matches `/secrets/create` (with
+`{secret} = "create"`). Routes with a fixed segment (`/secrets/create`)
+are therefore declared **before** routes with a parameter in the same
+position; otherwise the create page returns `404`.
+
 ### Models and factories
 
 Models live in their module (`App\Modules\Identity\Models\User`), but
@@ -130,7 +136,9 @@ Route::put('/categories/{category}', [CategoryController::class, 'update'])
 -   Policies live in `{Module}/Policies/` and are attached to the model
     with `#[UsePolicy(CategoryPolicy::class)]`, like `#[UseFactory]`.
 -   Policy methods exist only for actions on an existing record
-    (`update`, `delete`). Creating is allowed for every logged-in user.
+    (`view`, `update`, `delete`). Creating is allowed for every
+    logged-in user. `view` is needed only where a record has its own
+    page (`/secrets/{secret}`); categories have none.
 -   The owner is **never** taken from the request. It is excluded from
     `#[Fillable]`, and the Action sets it from the logged-in user:
 
@@ -140,6 +148,24 @@ Route::put('/categories/{category}', [CategoryController::class, 'update'])
     $category->save();
     ```
 
+-   **Other records referenced by id** in the request (e.g. a secret's
+    `category_id`) must belong to the user as well. A foreign key only
+    checks that the record exists, so the Form Request scopes the
+    `exists` rule to the user:
+
+    ```php
+    'category_id' => [
+        'nullable',
+        'integer',
+        Rule::exists(Category::class, 'id')->where('user_id', $this->user()?->id),
+    ],
+    ```
+
+    Another user's id gets the same message as a non-existent id, so the
+    response does not reveal which ids exist. The Action sets the
+    relation with `associate($categoryId)`, which accepts a model, an
+    id, or `null` (removes the category).
+
 ## Validation
 
 -   Submitted forms use a **Form Request** in `{Module}/Requests/`.
@@ -147,6 +173,17 @@ Route::put('/categories/{category}', [CategoryController::class, 'update'])
     is done by the route.
 -   One request can serve create and update; it reads the current
     record with `$this->route('category')` (`null` when creating).
+-   When a form has several fields, the request also returns the
+    validated values in the shape the Action expects, so the controller
+    does not read raw input:
+
+    ```php
+    $createSecret->handle($user, $request->secretFields(), $request->categoryId());
+    ```
+
+    `secretFields()` returns an array shape
+    (`array{title: string, username: string|null, ...}`); empty optional
+    fields become `null`.
 -   Every database constraint has a matching validation rule, so the
     user gets a message instead of an exception. The constraint remains
     the last line of defence:
@@ -155,6 +192,7 @@ Route::put('/categories/{category}', [CategoryController::class, 'update'])
     |----------------------------|----------------------------------------------------------------------------|
     | `varchar(150)`             | `max:150`                                                                  |
     | `UNIQUE (user_id, name)`   | `Rule::unique(Category::class)->where('user_id', $userId)->ignore($category)` |
+    | encrypted `text`           | `max:255` / `max:5000` on the plain value (the column has no limit, see [domain.md](domain.md)) |
 
 -   Query-string input (e.g. `?search=`) is validated too, with
     `$request->validate([...])` in the controller: anyone can edit the
@@ -174,6 +212,19 @@ fields they display — never a whole model:
 A Pest `->has('categories.data.0', fn (Assert $item) => ...)` assertion
 fails if an unexpected field appears.
 
+### Encrypted and sensitive fields
+
+-   Sensitive columns use Laravel's `encrypted` cast (D5) and are listed
+    in `#[Hidden]` on the model, so `toArray()` / `toJson()` never
+    contain them by accident. An Action that needs them reads them
+    explicitly (`$secret->password`), which decrypts the value.
+-   A decrypted secret password is sent to the browser **only** by the
+    pages of that one secret: its page and its edit form (D15). Lists
+    never contain the password or the notes; a test asserts that the
+    password does not appear in the list response.
+-   Encrypted columns cannot be searched or sorted in SQL; only plain
+    columns (`title`) can.
+
 ## Lists, pagination, and search
 
 The reference is `Categories\Actions\ListCategories`:
@@ -184,9 +235,15 @@ The reference is `Categories\Actions\ListCategories`:
     order stable between pages;
 -   `->withQueryString()` — pagination links keep `?search=`;
 -   search is an optional filter on the same list:
-    `->when($search !== '', fn ($q) => $q->whereLike('name', "%{$escaped}%"))`.
+    `->when($search !== '', fn ($q) => $q->whereLike('name', LikePattern::contains($search)))`.
     `whereLike()` produces `ILIKE` on PostgreSQL (case-insensitive);
-    `%`, `_` and `\` are escaped so they match literally;
+    `App\Shared\Database\LikePattern::contains()` escapes `%`, `_` and
+    `\` so they match literally, and wraps the value in `%…%`;
+-   further filters work the same way, each in its own `->when()`. The
+    secrets list filters by category with `?category=`: empty means all,
+    `none` means secrets without a category (`whereNull`), a number is a
+    category id. The controller validates the value with
+    `regex:/^(none|[1-9][0-9]*)$/`;
 -   the page receives the current filters as a `filters` prop so the
     search box keeps its value. On the client, searching is a
     `router.get('/categories', { search })` visit, so results can be
@@ -208,6 +265,25 @@ Secrets  ──>  Categories  ──>  Identity
 -   From an allowed module, only its **public parts** may be used:
     `Models/` and `Actions/`. `Controllers/`, `Requests/`, `Policies/`,
     and `routes.php` are internal ✅.
+
+When a module needs data owned by another module, it calls that
+module's **Action** instead of querying its model itself. For example,
+the secret form needs the user's categories for its select box:
+
+```php
+// Secrets\Controllers\SecretController
+public function create(Request $request, ListCategoryOptions $listCategoryOptions): Response
+{
+    return Inertia::render('Secrets/Create', [
+        'categories' => $listCategoryOptions->handle($user),   // list<array{id, name}>
+    ]);
+}
+```
+
+The owning module decides how its data is queried and which fields
+leave it. Using another module's **model** directly is allowed where an
+Action would add nothing: in a relation (`Secret::category()`) or in a
+validation rule (`Rule::exists(Category::class, ...)`).
 
 ### Eloquent relations
 
@@ -236,7 +312,14 @@ Code goes into `app/Shared` only if **all** of the following hold:
     module that needs it.
 3.  It does not depend on any module ✅.
 
-`app/Shared` does not exist yet; create it with its first file.
+Shared code is grouped by technical topic:
+
+| Class                                | Used by                          | Purpose                                          |
+|--------------------------------------|----------------------------------|--------------------------------------------------|
+| `App\Shared\Database\LikePattern`    | `ListCategories`, `ListSecrets`  | Escapes a search term for `whereLike()`.         |
+
+It was moved to Shared when the second module (Secrets) needed it;
+until then it was a private method of `ListCategories`.
 
 ## Outside the modules
 
@@ -244,8 +327,25 @@ Code goes into `app/Shared` only if **all** of the following hold:
 |------------------------|--------------------------------------------|-----------------------------------------------------------------|
 | Migrations, factories, seeders | `database/`                        | Laravel tooling (`make:migration`, factory discovery) works there by default. |
 | React pages            | `resources/js/pages/{Module}/`             | Vite and the Inertia page resolver work from `resources/js`.    |
-| Shared React code      | `resources/js/components`, `layouts`, `types` | Used across modules.                                         |
+| Shared React code      | `resources/js/components`, `layouts`, `lib`, `types` | Used across pages (see below).                          |
 | Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. They run against the PostgreSQL database `access_manager_test` (D13). |
+
+### Frontend code outside pages
+
+| Folder        | Contains                                                  | Example                                   |
+|---------------|-----------------------------------------------------------|-------------------------------------------|
+| `pages/`      | Inertia pages only — every file is resolved as a page     | `pages/Secrets/Show.tsx`                  |
+| `components/` | React components used by more than one page               | `Pagination`, `SecretForm`                |
+| `layouts/`    | Page layouts                                              | `AppLayout`                               |
+| `lib/`        | Plain TypeScript functions, no React                      | `generatePassword`                        |
+| `types/`      | Shared type declarations                                  | `Paginated<T>`, shared Inertia props      |
+
+**Forms shared by create and edit** are a component that only renders
+the fields (`SecretForm`). Each page keeps its own `useForm()` and
+passes `data`, `setData`, `errors`, and `processing` down, so the create
+page can `post()` and the edit page can `put()`. Form fields are strings
+(`category_id: ''` for "no category"); the server turns empty strings
+into `null`.
 
 ## Application shell: shared Inertia props
 

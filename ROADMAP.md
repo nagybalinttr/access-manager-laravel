@@ -203,24 +203,24 @@ by tests.
 
 **Step 2 — Viewing secrets**
 
--   [ ] Register the Secrets module (provider, registration, routes)
+-   [X] Register the Secrets module (provider, registration, routes)
     together with its first route.
--   [ ] Implement secret listing with pagination and category filter.
--   [ ] Implement the secret page with reveal/hide and
+-   [X] Implement secret listing with pagination and category filter.
+-   [X] Implement the secret page with reveal/hide and
     copy-to-clipboard.
--   [ ] Add tests for listing, filtering, and ownership.
+-   [X] Add tests for listing, filtering, and ownership.
 
 **Step 3 — Managing secrets**
 
--   [ ] Implement create, edit, and delete.
--   [ ] Add Form Request validation and Policies (users access only
+-   [X] Implement create, edit, and delete.
+-   [X] Add Form Request validation and Policies (users access only
     their own secrets).
--   [ ] Implement the secret generator in the browser (D8).
--   [ ] Add tests for validation and ownership.
+-   [X] Implement the secret generator in the browser (D8).
+-   [X] Add tests for validation and ownership.
 
 **Step 4 — Documentation**
 
--   [ ] Update the documentation with the Phase 5 conventions.
+-   [X] Update the documentation with the Phase 5 conventions.
 
 ### Deliverables
 
@@ -324,10 +324,10 @@ A feature is considered complete when:
 
 ## Immediate next steps
 
-1.  Complete Phase 2: module structure, conventions, and the first
-    Categories slice as the example module.
-2.  Start Phase 3 (Identity), since Categories and Secrets are owned by
-    users.
+1.  Start Phase 7 (security and quality hardening), beginning with the
+    review tasks and the open decisions noted there.
+2.  Configure GitHub Actions so tests and static checks run on every
+    push.
 
 ## Notes
 

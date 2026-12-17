@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Modules\Secrets\Controllers;
+
+use App\Modules\Categories\Actions\ListCategoryOptions;
+use App\Modules\Identity\Models\User;
+use App\Modules\Secrets\Actions\CreateSecret;
+use App\Modules\Secrets\Actions\DeleteSecret;
+use App\Modules\Secrets\Actions\ListSecrets;
+use App\Modules\Secrets\Actions\ShowSecret;
+use App\Modules\Secrets\Actions\UpdateSecret;
+use App\Modules\Secrets\Models\Secret;
+use App\Modules\Secrets\Requests\SecretRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SecretController
+{
+    public function index(Request $request, ListSecrets $listSecrets, ListCategoryOptions $listCategoryOptions): Response
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'regex:/^(none|[1-9][0-9]*)$/'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $search = $request->string('search')->value();
+        $category = $request->string('category')->value();
+
+        return Inertia::render('Secrets/Index', [
+            'secrets' => $listSecrets->handle($user, $search, $category),
+            'categories' => $listCategoryOptions->handle($user),
+            'filters' => ['search' => $search, 'category' => $category],
+        ]);
+    }
+
+    public function create(Request $request, ListCategoryOptions $listCategoryOptions): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('Secrets/Create', [
+            'categories' => $listCategoryOptions->handle($user),
+        ]);
+    }
+
+    public function store(SecretRequest $request, CreateSecret $createSecret): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $secret = $createSecret->handle($user, $request->secretFields(), $request->categoryId());
+
+        return redirect()->route('secrets.show', $secret)->with('status', 'Secret created.');
+    }
+
+    public function show(Secret $secret, ShowSecret $showSecret): Response
+    {
+        return Inertia::render('Secrets/Show', [
+            'secret' => $showSecret->handle($secret),
+        ]);
+    }
+
+    public function edit(Request $request, Secret $secret, ShowSecret $showSecret, ListCategoryOptions $listCategoryOptions): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('Secrets/Edit', [
+            'secret' => $showSecret->handle($secret),
+            'categories' => $listCategoryOptions->handle($user),
+        ]);
+    }
+
+    public function update(SecretRequest $request, Secret $secret, UpdateSecret $updateSecret): RedirectResponse
+    {
+        $updateSecret->handle($secret, $request->secretFields(), $request->categoryId());
+
+        return redirect()->route('secrets.show', $secret)->with('status', 'Secret updated.');
+    }
+
+    public function destroy(Secret $secret, DeleteSecret $deleteSecret): RedirectResponse
+    {
+        $deleteSecret->handle($secret);
+
+        return redirect()->route('secrets.index')->with('status', 'Secret deleted.');
+    }
+}

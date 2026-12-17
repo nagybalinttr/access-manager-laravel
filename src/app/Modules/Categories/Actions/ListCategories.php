@@ -4,6 +4,7 @@ namespace App\Modules\Categories\Actions;
 
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
+use App\Shared\Database\LikePattern;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListCategories
@@ -18,7 +19,7 @@ class ListCategories
         return Category::query()
             ->whereBelongsTo($user)
             ->when($search !== '', fn ($query) => $query
-                ->whereLike('name', '%'.$this->escapeLike($search).'%'))
+                ->whereLike('name', LikePattern::contains($search)))
             ->orderBy('name')
             ->orderBy('id')
             ->paginate(self::PER_PAGE)
@@ -27,13 +28,5 @@ class ListCategories
                 'id' => $category->id,
                 'name' => $category->name,
             ]);
-    }
-
-    /**
-     * Make %, _ and \ match themselves instead of acting as LIKE wildcards.
-     */
-    private function escapeLike(string $value): string
-    {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 }

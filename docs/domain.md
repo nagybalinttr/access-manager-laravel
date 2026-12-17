@@ -27,7 +27,7 @@ unnecessarily complex.
 |----------------|----------------------------------------------------------------------------------|-------------------------------------------------|
 | **Identity**   | Registration, login, logout, inactivity logout, profile editing, password change | `login`, `logout`, `registration`, `profile`    |
 | **Categories** | The user's categories: create, edit, delete, list, search                        | `categories`, `search`                          |
-| **Secrets**    | The user's secrets: create, edit, delete, list, encrypted storage                | `password`, `assets/js/passwordgenerator.js`    |
+| **Secrets**    | The user's secrets: create, edit, delete, list, search, encrypted storage, generator | `password`, `assets/js/passwordgenerator.js`    |
 
 Dependency direction: **Secrets → Categories → Identity**. A module may
 depend only on modules to its right.
@@ -37,7 +37,7 @@ Not planned as separate modules:
 -   **User Management** – the legacy application has no administrative
     user management; profile editing belongs to Identity.
 -   **Search** – search is a feature of the module that owns the data
-    (Categories, later Secrets), not a module of its own.
+    (Categories, Secrets), not a module of its own.
 
 ## Decisions
 
@@ -50,13 +50,15 @@ Not planned as separate modules:
 | D5 | Sensitive secret fields are encrypted at rest with Laravel's `encrypted` casts (`APP_KEY`).   | Replaces the legacy hard-coded key and the removed `mcrypt` extension.                              |
 | D6 | User passwords are hashed with Laravel's hasher (bcrypt/argon2).                              | The legacy `hash_hmac('sha512', password, username)` is a fast hash and unsuitable for passwords.   |
 | D7 | Users are logged out after **15 minutes of inactivity**: `SESSION_LIFETIME=15` (sliding), no "Remember me". An expired form token (HTTP 419) redirects to the login page. | Required by the legacy feature list (legacy session lifetime was 7200 s). A remember cookie would bypass the timeout. |
-| D8 | The secret generator runs in the browser using `crypto.getRandomValues()`.                     | The legacy generator used `Math.random()`, which is not cryptographically secure.                   |
+| D8 | The secret generator runs in the browser using `crypto.getRandomValues()`. It generates **18 characters** from a fixed 85-character set (letters, digits, `!@#$%^&*()-_=+[]{};:,.?`), about 115 bits, with rejection sampling so every character is equally likely. | The legacy generator used `Math.random()`, which is not cryptographically secure. A fixed length keeps the UI simple; the password field can still be edited. |
 | D9 | Legacy data is **not migrated**.                                                              | Not required; legacy data is encrypted with `mcrypt`, which no longer exists in supported PHP.      |
 | D10 | Authentication uses **Laravel Fortify** (headless) with our own Inertia pages.                | Laravel-maintained auth backend; the React starter kit uses it too. No custom password handling.    |
 | D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). | Users must not be locked out; reset does not lose secrets because encryption uses `APP_KEY` (D5).   |
 | D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; candidate for Phase 7.                                                        |
 | D13 | Tests run against **PostgreSQL** (`access_manager_test`), not in-memory SQLite.                | Constraints and queries behave as in production: e.g. `LIKE` is case-sensitive in PostgreSQL but not in SQLite. |
 | D14 | Category search is a **case-insensitive substring** match on the name, within the user's own categories; `%` and `_` match literally. | Matches what users expect from a search box; part of the list (`?search=`), not a separate page.   |
+| D15 | A secret's decrypted **password and notes reach the browser only on that secret's own pages** (`/secrets/{id}`, `/secrets/{id}/edit`). The list shows title, username, and category. | Inertia props are visible in the page source; a list page would otherwise expose every password at once. |
+| D16 | The secrets list supports title search (as D14) and a category filter: all, one category, or **without category** (`?category=none`). | Only `title` is stored in plain text, so only the title can be searched. Secrets without a category (D1) must stay findable. |
 
 ## Data model
 
@@ -87,10 +89,10 @@ added.
 | `id`          | bigint, PK                   | auto increment                  |           |                                                  |
 | `user_id`     | bigint, FK → `users.id`      | not null, `ON DELETE CASCADE`   |           | The owner (D2); deleted together with the user.  |
 | `category_id` | bigint, FK → `categories.id` | nullable, `ON DELETE SET NULL`  |           | Optional (D1); set to null when the category is deleted. |
-| `title`       | varchar(255)                 | not null                        | no        | Shown in lists; used for sorting and search.     |
-| `username`    | text                         | nullable                        | yes       |                                                  |
-| `password`    | text                         | not null                        | yes       |                                                  |
-| `notes`       | text                         | nullable                        | yes       |                                                  |
+| `title`       | varchar(255)                 | not null                        | no        | Shown in lists; used for sorting and search. Max 255. |
+| `username`    | text                         | nullable                        | yes       | Max 255 (validated).                             |
+| `password`    | text                         | not null                        | yes       | Max 255 (validated).                             |
+| `notes`       | text                         | nullable                        | yes       | Max 5000 (validated).                            |
 | `created_at`  | timestamp                    | nullable                        |           | Set by Eloquent.                                 |
 | `updated_at`  | timestamp                    | nullable                        |           | Set by Eloquent.                                 |
 

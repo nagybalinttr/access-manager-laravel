@@ -19,6 +19,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <nav className="flex items-center gap-6 text-sm text-slate-600">
                         {auth.user ? (
                             <>
+                                <Link href="/secrets" className="hover:text-slate-900">
+                                    Secrets
+                                </Link>
                                 <Link href="/categories" className="hover:text-slate-900">
                                     Categories
                                 </Link>
