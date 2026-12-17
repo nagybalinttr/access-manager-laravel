@@ -165,13 +165,13 @@ mechanisms is introduced.
     in-memory SQLite once PostgreSQL-specific constraints are used.
 -   [X] Design the category schema (owned by a user).
 -   [X] Implement migrations, models, factories, and seeders.
--   [ ] Implement category listing with pagination.
--   [ ] Implement create, edit, and delete.
+-   [X] Implement category listing with pagination.
+-   [X] Implement create, edit, and delete.
 -   [ ] Implement category search.
--   [ ] Add Form Request validation and Policies (users access only
+-   [X] Add Form Request validation and Policies (users access only
     their own categories).
 -   [ ] Add tests for validation, ownership, and search.
--   [ ] Implement the corresponding Inertia pages.
+-   [X] Implement the corresponding Inertia pages.
 
 ### Deliverables
 
