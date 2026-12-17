@@ -59,6 +59,7 @@ Not planned as separate modules:
 | D14 | Category search is a **case-insensitive substring** match on the name, within the user's own categories; `%` and `_` match literally. | Matches what users expect from a search box; part of the list (`?search=`), not a separate page.   |
 | D15 | A secret's decrypted **password and notes reach the browser only on that secret's own pages** (`/secrets/{id}`, `/secrets/{id}/edit`). The list shows title, username, and category. | Inertia props are visible in the page source; a list page would otherwise expose every password at once. Secret pages are sent with `Cache-Control: no-store` and encrypted in the browser history, which is cleared on logout and on the login page. |
 | D16 | The secrets list supports title search (as D14) and a category filter: all, one category, or **without category** (`?category=none`). | Only `title` is stored in plain text, so only the title can be searched. Secrets without a category (D1) must stay findable. |
+| D17 | A password change or reset **logs out the user's other sessions**; the session that changed the password stays logged in. | Changing the password must lock out anyone who has taken over a session. Laravel's `AuthenticateSession` middleware compares the password hash stored in each session. |
 
 ## Data model
 

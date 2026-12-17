@@ -13,7 +13,7 @@ weakens protection; **Low** — documented, revisited later.
 |----|----------|-----------------------------------------------------------------------------------------------------------|---------|
 | H1 | High     | A manually sent `remember` field created a long-lived remember cookie, bypassing the 15-minute logout (D7). | Fixed: `IgnoreRememberMe` middleware on Fortify routes. |
 | H2 | High     | Secret pages could stay in the browser: `Cache-Control` allowed storing them, and Inertia kept the props (including the password) unencrypted in the browser history. | Fixed: `no-store` and Inertia history encryption on secret pages; history cleared on logout and on the login page. |
-| M1 | Medium   | After a password change or reset, other sessions of the user stay logged in.                               | Open    |
+| M1 | Medium   | After a password change or reset, other sessions of the user stayed logged in.                             | Fixed: `authenticateSessions()` adds `AuthenticateSession` to the `web` group; the session that changed the password stays logged in. |
 | M2 | Medium   | Only login is rate limited; registration, password reset, and password change are not.                     | Open    |
 | M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignores everything after 72 bytes.             | Open    |
 | M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Open    |
