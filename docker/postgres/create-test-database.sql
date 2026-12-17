@@ -1,0 +1,1 @@
+CREATE DATABASE access_manager_test;
