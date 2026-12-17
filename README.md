@@ -207,6 +207,11 @@ therefore the local database.
 -   **Port already in use:** another local service is using 8080,
     5432, or 5173. Stop it or change the port mapping in
     `docker-compose.yml`.
+-   **Tests fail with `database "access_manager_test" does not exist`:**
+    the test database is created by `docker/postgres/create-test-database.sql`
+    only when the `postgres_data` volume is new. For an older volume,
+    create it once:
+    `docker compose exec database createdb -U access_manager access_manager_test`.
 
 ## Database
 
@@ -264,6 +269,13 @@ The project should include automated checks from the beginning:
 Tests should focus on observable behaviour and business rules rather
 than mirroring implementation details.
 
+Tests run inside the `app` container against a separate PostgreSQL
+database, `access_manager_test` (configured in `src/phpunit.xml`). Each
+test runs in a transaction that is rolled back, so the development
+database is never touched. PostgreSQL is used instead of in-memory
+SQLite because constraints and queries must behave as in production
+(see D13 in [docs/domain.md](docs/domain.md)).
+
 ## Development workflow
 
 1.  Discuss the requirement and expected behaviour.
@@ -281,8 +293,9 @@ step.
 
 ## Current status
 
-Phase 0 (legacy discovery) and Phase 1 (project foundation) are
-complete. See the [roadmap](ROADMAP.md) for the current phase.
+Phases 0--4 are complete: project foundation, module structure,
+authentication (Identity), and category management (Categories). See
+the [roadmap](ROADMAP.md) for the current phase.
 
 ## Documentation
 

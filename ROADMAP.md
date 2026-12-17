@@ -167,10 +167,10 @@ mechanisms is introduced.
 -   [X] Implement migrations, models, factories, and seeders.
 -   [X] Implement category listing with pagination.
 -   [X] Implement create, edit, and delete.
--   [ ] Implement category search.
+-   [X] Implement category search.
 -   [X] Add Form Request validation and Policies (users access only
     their own categories).
--   [ ] Add tests for validation, ownership, and search.
+-   [X] Add tests for validation, ownership, and search.
 -   [X] Implement the corresponding Inertia pages.
 
 ### Deliverables

@@ -22,7 +22,7 @@ controllers do not extend `App\Http\Controllers\Controller`.
 
 ```text
 app/Modules/Categories/
-├── CategoriesServiceProvider.php   entry point: registers routes (later policies, etc.)
+├── CategoriesServiceProvider.php   entry point: registers the module's routes
 ├── routes.php                      the module's routes, inside the `web` middleware group
 ├── Actions/                        one use case per class
 ├── Controllers/                    HTTP layer
@@ -67,7 +67,7 @@ pages to use.
 | Model          | Singular                                                   | `Category`                                |
 | Controller     | Singular model + `Controller` ✅                            | `CategoryController`                      |
 | Action         | Verb + noun, no suffix                                     | `CreateCategory`, `ListCategories`        |
-| Form Request   | `Store` / `Update` + model + `Request`                     | `StoreCategoryRequest`                    |
+| Form Request   | Model + `Request` if create and update share the rules, otherwise `Store` / `Update` + model + `Request` | `CategoryRequest`                         |
 | Policy         | Model + `Policy`                                           | `CategoryPolicy`                          |
 | URL            | Plural, kebab-case                                         | `/categories`, `/categories/{category}`   |
 | Route name     | `{resource}.{action}` with resource action names           | `categories.index`, `profile.edit`        |
@@ -105,6 +105,95 @@ Without them `User::factory()` fails with
     constructor, input through `handle()` parameters.
 -   Controllers receive Actions through dependency injection and contain
     no business logic: request in → Action → response out.
+-   Actions do not check permissions; the route has already done it
+    (see below). They receive plain values (`string $name`), not the
+    request.
+
+## Ownership and authorization
+
+Every user-owned record has a `user_id`. Two mechanisms enforce
+ownership, and both are covered by tests that act as a second user:
+
+| Situation                         | How                                                                  | Result for another user's record |
+|-----------------------------------|----------------------------------------------------------------------|----------------------------------|
+| Lists and searches                | The query is scoped: `Category::query()->whereBelongsTo($user)`      | Never loaded                     |
+| Routes with a record (`{category}`) | Policy, attached to the route: `->can('update', 'category')`       | `403`                            |
+
+```php
+Route::put('/categories/{category}', [CategoryController::class, 'update'])
+    ->name('categories.update')
+    ->can('update', 'category');
+```
+
+-   The `can` middleware runs after route model binding and **before**
+    the Form Request, so validation never runs for a forbidden record.
+-   Policies live in `{Module}/Policies/` and are attached to the model
+    with `#[UsePolicy(CategoryPolicy::class)]`, like `#[UseFactory]`.
+-   Policy methods exist only for actions on an existing record
+    (`update`, `delete`). Creating is allowed for every logged-in user.
+-   The owner is **never** taken from the request. It is excluded from
+    `#[Fillable]`, and the Action sets it from the logged-in user:
+
+    ```php
+    $category = new Category(['name' => $name]);
+    $category->user()->associate($user);
+    $category->save();
+    ```
+
+## Validation
+
+-   Submitted forms use a **Form Request** in `{Module}/Requests/`.
+    `authorize()` returns `true` with a comment, because authorization
+    is done by the route.
+-   One request can serve create and update; it reads the current
+    record with `$this->route('category')` (`null` when creating).
+-   Every database constraint has a matching validation rule, so the
+    user gets a message instead of an exception. The constraint remains
+    the last line of defence:
+
+    | Database                   | Validation                                                                 |
+    |----------------------------|----------------------------------------------------------------------------|
+    | `varchar(150)`             | `max:150`                                                                  |
+    | `UNIQUE (user_id, name)`   | `Rule::unique(Category::class)->where('user_id', $userId)->ignore($category)` |
+
+-   Query-string input (e.g. `?search=`) is validated too, with
+    `$request->validate([...])` in the controller: anyone can edit the
+    URL, and `?search[]=x` would otherwise cause an error.
+-   `TrimStrings` and `ConvertEmptyStringsToNull` run on every request:
+    input arrives trimmed, and empty strings become `null`.
+
+## Data sent to pages
+
+Inertia props are visible in the page source, so pages receive only the
+fields they display — never a whole model:
+
+-   single records: an Action returns an array shape
+    (`ShowCategory` → `array{id: int, name: string}`);
+-   lists: the paginator maps each item with `->through(fn ($c) => [...])`.
+
+A Pest `->has('categories.data.0', fn (Assert $item) => ...)` assertion
+fails if an unexpected field appears.
+
+## Lists, pagination, and search
+
+The reference is `Categories\Actions\ListCategories`:
+
+-   `->paginate(ListCategories::PER_PAGE)` (10) — the `?page=` parameter is
+    read automatically;
+-   `->orderBy('name')->orderBy('id')` — the second column keeps the
+    order stable between pages;
+-   `->withQueryString()` — pagination links keep `?search=`;
+-   search is an optional filter on the same list:
+    `->when($search !== '', fn ($q) => $q->whereLike('name', "%{$escaped}%"))`.
+    `whereLike()` produces `ILIKE` on PostgreSQL (case-insensitive);
+    `%`, `_` and `\` are escaped so they match literally;
+-   the page receives the current filters as a `filters` prop so the
+    search box keeps its value. On the client, searching is a
+    `router.get('/categories', { search })` visit, so results can be
+    bookmarked.
+
+The TypeScript type for a paginator is `Paginated<T>` in
+`resources/js/types/pagination.d.ts`.
 
 ## Dependencies between modules
 
@@ -156,7 +245,7 @@ Code goes into `app/Shared` only if **all** of the following hold:
 | Migrations, factories, seeders | `database/`                        | Laravel tooling (`make:migration`, factory discovery) works there by default. |
 | React pages            | `resources/js/pages/{Module}/`             | Vite and the Inertia page resolver work from `resources/js`.    |
 | Shared React code      | `resources/js/components`, `layouts`, `types` | Used across modules.                                         |
-| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. |
+| Tests                  | `tests/Feature/{Module}/`, `tests/Unit/{Module}/` | `tests/Pest.php` and `phpunit.xml` are configured for these directories. Tests that touch the database add `uses(RefreshDatabase::class)` per file. They run against the PostgreSQL database `access_manager_test` (D13). |
 
 ## Application shell: shared Inertia props
 
