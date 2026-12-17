@@ -7,7 +7,7 @@ The project is intended both as a maintainable replacement for the
 legacy application and as a practical learning project for modern PHP,
 Laravel, Docker, PostgreSQL, React, and Inertia.js.
 
-> **Project status:** Phase 4 --- Categories\
+> **Project status:** Phase 5 --- Secrets\
 > **Architecture:** Modular monolith\
 > **Frontend:** Inertia.js + React + TypeScript\
 > **Database:** PostgreSQL

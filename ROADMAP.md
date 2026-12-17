@@ -2,7 +2,7 @@
 
 Implementation plan for the modern Access Manager rewrite.
 
-> **Current status:** Phase 4\
+> **Current status:** Phase 5\
 > **Approach:** Incremental delivery\
 > **Architecture:** Modular monolith
 

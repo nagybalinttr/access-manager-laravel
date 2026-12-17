@@ -6,7 +6,7 @@ Outcome of Phase 0 (legacy discovery). The legacy feature inventory is in
 ## Purpose
 
 Access Manager is a web application where each user stores and organises
-their own secrets (credentials such as usernames, passwords, and URLs).
+their own secrets (credentials such as usernames and passwords).
 
 The rewrite is **not** a one-to-one copy of the legacy application. The
 legacy code is used to identify the required capabilities; behaviour and
@@ -19,7 +19,7 @@ unnecessarily complex.
 |----------|-------------------------------------------------------------------|
 | User     | A registered person. Owns categories and secrets.                 |
 | Category | A user-defined group for organising secrets (e.g. "Email", "FTP"). |
-| Secret   | A stored credential: title, username, password, URL, and notes.   |
+| Secret   | A stored credential: title, username, password, and notes.        |
 
 ## Modules
 
@@ -45,7 +45,7 @@ Not planned as separate modules:
 |----|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
 | D1 | A secret's category is **optional** (`category_id` nullable, `ON DELETE SET NULL`).          | Deleting a category must not delete the secrets in it.                                              |
 | D2 | A secret has its own `user_id`.                                                              | Ownership checks do not depend on the category; the legacy app derived the owner via the category. |
-| D3 | Secrets have **fixed fields**: `title`, `username`, `password`, `url`, `notes`.               | Simpler validation, search, and UI than the legacy free-form field list. Revisit if needed.         |
+| D3 | Secrets have **fixed fields**: `title`, `username`, `password`, `notes`. No `url` field.        | Simpler validation, search, and UI than the legacy free-form field list. A URL, if needed, goes into the notes. Revisit if needed. |
 | D4 | Profile editing and password change belong to **Identity**.                                   | Closely tied to authentication; no admin user management exists.                                    |
 | D5 | Sensitive secret fields are encrypted at rest with Laravel's `encrypted` casts (`APP_KEY`).   | Replaces the legacy hard-coded key and the removed `mcrypt` extension.                              |
 | D6 | User passwords are hashed with Laravel's hasher (bcrypt/argon2).                              | The legacy `hash_hmac('sha512', password, username)` is a fast hash and unsuitable for passwords.   |
@@ -79,6 +79,41 @@ Constraints:
 Changes from the legacy schema: `uid` → `user_id` (Laravel convention),
 `slug` removed (routes use the id), foreign key and unique constraint
 added.
+
+### `secrets`
+
+| Column        | Type                         | Rules                           | Encrypted | Comment                                          |
+|---------------|------------------------------|---------------------------------|-----------|--------------------------------------------------|
+| `id`          | bigint, PK                   | auto increment                  |           |                                                  |
+| `user_id`     | bigint, FK → `users.id`      | not null, `ON DELETE CASCADE`   |           | The owner (D2); deleted together with the user.  |
+| `category_id` | bigint, FK → `categories.id` | nullable, `ON DELETE SET NULL`  |           | Optional (D1); set to null when the category is deleted. |
+| `title`       | varchar(255)                 | not null                        | no        | Shown in lists; used for sorting and search.     |
+| `username`    | text                         | nullable                        | yes       |                                                  |
+| `password`    | text                         | not null                        | yes       |                                                  |
+| `notes`       | text                         | nullable                        | yes       |                                                  |
+| `created_at`  | timestamp                    | nullable                        |           | Set by Eloquent.                                 |
+| `updated_at`  | timestamp                    | nullable                        |           | Set by Eloquent.                                 |
+
+Constraints and indexes:
+
+-   Index `(user_id, title)` — lists are always filtered by owner and
+    sorted by title. Index `(category_id)` — category filter and
+    `ON DELETE SET NULL`. PostgreSQL does not index foreign keys
+    automatically.
+-   No unique constraint on the title: two "Gmail" secrets for two
+    accounts are normal.
+-   The category must belong to the same user. The foreign key only
+    checks that it exists, so this is enforced by validation
+    (`Rule::exists(...)->where('user_id', ...)`) and covered by a test.
+
+Encrypted columns use `text`: the `encrypted` cast stores a base64 JSON
+payload (IV, value, MAC) that is much longer than the original value.
+Length limits are validated on the plain value. Encrypted columns cannot
+be searched or sorted in SQL — only `title` can.
+
+Changes from the legacy schema: table `passwords` → `secrets`, `cid` →
+optional `category_id`, own `user_id` (D2), free-form `fields`/`value`
+replaced by fixed columns (D3), `comment` → `notes`.
 
 ## Legacy reference
 
