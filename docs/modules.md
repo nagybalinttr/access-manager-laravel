@@ -359,6 +359,16 @@ page can `post()` and the edit page can `put()`. Form fields are strings
 (`category_id: ''` for "no category"); the server turns empty strings
 into `null`.
 
+## Application shell: global middleware
+
+`bootstrap/app.php` appends `App\Http\Middleware\SetSecurityHeaders` to
+**every** response (`X-Frame-Options`, `Content-Security-Policy:
+frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`).
+It is global rather than part of the `web` group: Laravel reorders route
+middleware by priority, so `auth` would run before it and its redirect
+to the login page would miss the headers; 404 pages are outside every
+route group.
+
 ## Application shell: shared Inertia props
 
 `App\Http\Middleware\HandleInertiaRequests::share()` sends to every page:

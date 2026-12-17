@@ -16,7 +16,7 @@ weakens protection; **Low** — documented, revisited later.
 | M1 | Medium   | After a password change or reset, other sessions of the user stayed logged in.                             | Fixed: `authenticateSessions()` adds `AuthenticateSession` to the `web` group; the session that changed the password stays logged in. |
 | M2 | Medium   | Only login was rate limited; registration, password reset, and password change were not. The login limit answered with a 429 error page that Inertia cannot display. | Fixed: five attempts per minute on every Fortify form (D18); the sixth gets a validation error on the form. |
 | M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignored everything after 72 bytes.             | Fixed: at least 12 characters and at most 72 bytes (D6). |
-| M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Open    |
+| M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Fixed: global `SetSecurityHeaders` middleware on every Laravel response. Static files served by nginx do not get them yet (Phase 8). |
 | M5 | Medium   | That a secret's category belongs to the same user is enforced only by validation, not by the database.   | Open — to be discussed |
 
 ## Low-priority findings
