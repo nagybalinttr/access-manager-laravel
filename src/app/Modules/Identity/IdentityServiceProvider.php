@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Fortify;
@@ -47,6 +48,10 @@ class IdentityServiceProvider extends ServiceProvider
         ]));
 
         $this->loadRoutesFrom(__DIR__.'/routes.php');
+
+        // M3: one password protects all of the user's secrets. Length matters
+        // more than character classes (NIST SP 800-63B).
+        Password::defaults(fn () => Password::min(12));
 
         $this->configureRateLimiting();
     }
