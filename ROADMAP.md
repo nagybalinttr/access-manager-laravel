@@ -248,26 +248,52 @@ Revisit only if the requirement changes.
 
 ### Tasks
 
+The checks (Pest, Larastan, Pint, tsc) run locally in the Docker
+containers; no CI pipeline is planned.
+
+**Step 1 — Security review**
+
 -   [ ] Review authentication and authorization paths.
 -   [ ] Check mass-assignment protection and input validation.
--   [ ] Review secret encryption and `APP_KEY` handling.
+-   [ ] Review secret encryption and `APP_KEY` handling (key rotation,
+    `APP_PREVIOUS_KEYS`).
 -   [ ] Review CSRF, session, and cookie settings.
+-   [ ] Review database constraints and transaction boundaries.
+
+**Step 2 — Decisions and fixes**
+
 -   [ ] Decide on user enumeration: the password reset form reveals
     whether an email is registered (registration does too).
 -   [ ] Decide whether the server should ignore a manually sent
     `remember` flag on login (the UI no longer offers it, D7).
 -   [ ] Consider two-factor authentication or passkeys (D12).
--   [ ] Review database constraints and transaction boundaries.
--   [ ] Run the full Pest test suite.
--   [ ] Run Pint and Larastan / PHPStan.
--   [ ] Add or improve architecture tests where useful.
--   [ ] Configure GitHub Actions for tests and static checks.
--   [ ] Review dependency vulnerabilities and update strategy.
--   [ ] Add application logging and error-handling conventions.
+-   [ ] Consider a composite foreign key `(category_id, user_id)` so the
+    database also enforces that a secret's category has the same owner.
+-   [ ] Fix the issues found in the review.
+
+**Step 3 — Automated checks**
+
+-   [ ] Add or improve architecture tests where useful (e.g. Policy and
+    Form Request naming).
+-   [ ] Run the full Pest test suite, Pint, Larastan / PHPStan, and tsc.
+
+**Step 4 — Dependencies**
+
+-   [ ] Review dependency vulnerabilities (`composer audit`,
+    `npm audit`) and define an update strategy.
+
+**Step 5 — Logging and error handling**
+
+-   [ ] Add application logging and error-handling conventions (what is
+    never logged; error pages for 403, 404, 500).
+
+**Step 6 — Documentation**
+
+-   [ ] Write the security and quality checklist and the known
+    limitations.
 
 ### Deliverables
 
--   Automated CI pipeline.
 -   Security and quality checklist.
 -   Documented known limitations.
 
@@ -324,10 +350,8 @@ A feature is considered complete when:
 
 ## Immediate next steps
 
-1.  Start Phase 7 (security and quality hardening), beginning with the
-    review tasks and the open decisions noted there.
-2.  Configure GitHub Actions so tests and static checks run on every
-    push.
+1.  Phase 7, Step 1: security review.
+2.  Phase 7, Step 2: decide the open questions found in the review.
 
 ## Notes
 

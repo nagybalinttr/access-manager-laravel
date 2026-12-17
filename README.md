@@ -44,7 +44,6 @@ Laravel, Docker, PostgreSQL, React, and Inertia.js.
   Automated tests        Pest
   Code formatting        Laravel Pint
   Static analysis        Larastan / PHPStan
-  CI                     GitHub Actions
 
 Versions should be pinned and verified when the project is scaffolded.
 Laravel 13 requires PHP 8.3 or newer; review official compatibility
@@ -263,7 +262,6 @@ The project should include automated checks from the beginning:
 -   Tests for important module use cases.
 -   Laravel Pint for formatting.
 -   Larastan / PHPStan for static analysis.
--   CI checks through GitHub Actions.
 
 Tests should focus on observable behaviour and business rules rather
 than mirroring implementation details.
