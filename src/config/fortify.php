@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Identity\Middleware\IgnoreRememberMe;
 use Laravel\Fortify\Features;
 
 return [
@@ -101,7 +102,11 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => [
+        'web',
+        // D7: no "Remember me", even if the field is sent manually.
+        IgnoreRememberMe::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
