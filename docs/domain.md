@@ -57,7 +57,7 @@ Not planned as separate modules:
 | D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; candidate for Phase 7.                                                        |
 | D13 | Tests run against **PostgreSQL** (`access_manager_test`), not in-memory SQLite.                | Constraints and queries behave as in production: e.g. `LIKE` is case-sensitive in PostgreSQL but not in SQLite. |
 | D14 | Category search is a **case-insensitive substring** match on the name, within the user's own categories; `%` and `_` match literally. | Matches what users expect from a search box; part of the list (`?search=`), not a separate page.   |
-| D15 | A secret's decrypted **password and notes reach the browser only on that secret's own pages** (`/secrets/{id}`, `/secrets/{id}/edit`). The list shows title, username, and category. | Inertia props are visible in the page source; a list page would otherwise expose every password at once. |
+| D15 | A secret's decrypted **password and notes reach the browser only on that secret's own pages** (`/secrets/{id}`, `/secrets/{id}/edit`). The list shows title, username, and category. | Inertia props are visible in the page source; a list page would otherwise expose every password at once. Secret pages are sent with `Cache-Control: no-store` and encrypted in the browser history, which is cleared on logout and on the login page. |
 | D16 | The secrets list supports title search (as D14) and a category filter: all, one category, or **without category** (`?category=none`). | Only `title` is stored in plain text, so only the title can be searched. Secrets without a category (D1) must stay findable. |
 
 ## Data model

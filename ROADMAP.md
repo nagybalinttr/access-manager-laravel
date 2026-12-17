@@ -253,7 +253,7 @@ containers; no CI pipeline is planned.
 
 **Step 1 — Security review**
 
--   [ ] Review authentication and authorization paths.
+-   [X] Review authentication and authorization paths.
 -   [ ] Check mass-assignment protection and input validation.
 -   [ ] Review secret encryption and `APP_KEY` handling (key rotation,
     `APP_PREVIOUS_KEYS`).

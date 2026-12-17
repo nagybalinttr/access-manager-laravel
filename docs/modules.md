@@ -225,6 +225,17 @@ fails if an unexpected field appears.
     password does not appear in the list response.
 -   Encrypted columns cannot be searched or sorted in SQL; only plain
     columns (`title`) can.
+-   Pages that show secrets must not stay in the browser (D15). The
+    Secrets route group adds two middleware:
+    -   `cache.headers:no_store;private` — `Cache-Control: no-store`, so
+        the browser keeps the page neither in its cache nor on disk;
+    -   `inertia.encrypt` — Inertia stores page props in the browser
+        history (`history.state`); this encrypts them with a key kept in
+        `sessionStorage` (AES-GCM, needs HTTPS or `localhost`).
+-   The Inertia history is cleared (`Inertia::clearHistory()`) on logout
+    (`Identity\Fortify\LogoutResponse`) and whenever the login page is
+    shown. The key is deleted, so the Back button cannot show a secret
+    again; Inertia requests the page from the server instead.
 
 ## Lists, pagination, and search
 
