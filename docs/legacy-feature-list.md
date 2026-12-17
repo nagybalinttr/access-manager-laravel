@@ -1,15 +1,15 @@
 > Decisions and module mapping: see [domain.md](domain.md).
 
 Legacy features:
-- [ ] Register
-- [ ] Login
-- [ ] Logout
+- [x] Register
+- [x] Login
+- [x] Logout
 - Category Handling features:
-  - [ ] Create Category
-  - [ ] Edit Category
-  - [ ] Delete Category
-  - [ ] List Categories
-  - [ ] Search Categories
+  - [x] Create Category
+  - [x] Edit Category
+  - [x] Delete Category
+  - [x] List Categories
+  - [x] Search Categories
 - Secret Handling features:
   - [ ] Create Secret
   - [ ] Edit Secret
@@ -17,8 +17,8 @@ Legacy features:
   - [ ] List Secrets
   - [ ] Generate Secret
 - Profile Handling features:
-  - [ ] Edit Profile
-  - [ ] Change Password
+  - [x] Edit Profile
+  - [x] Change Password
 - Universal features:
   - [ ] Pagination
-  - [ ] Auto logout after 15 minutes of inactivity
+  - [x] Auto logout after 15 minutes of inactivity
