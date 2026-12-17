@@ -191,19 +191,35 @@ by tests.
 
 ### Tasks
 
--   [ ] Design the secret schema: `user_id`, optional `category_id`
+-   [X] Design the secret schema: `user_id`, optional `category_id`
     (D1, D2), fixed fields (D3).
--   [ ] Encrypt sensitive fields at rest with `encrypted` casts (D5).
+
+**Step 1 — Data layer**
+
+-   [ ] Create the Secrets module (provider, registration, routes).
 -   [ ] Implement migrations, models, factories, and seeders.
+-   [ ] Encrypt sensitive fields at rest with `encrypted` casts (D5).
+-   [ ] Add tests for encryption, ownership constraints, and category
+    deletion behaviour (D1).
+
+**Step 2 — Viewing secrets**
+
 -   [ ] Implement secret listing with pagination and category filter.
+-   [ ] Implement the secret page with reveal/hide and
+    copy-to-clipboard.
+-   [ ] Add tests for listing, filtering, and ownership.
+
+**Step 3 — Managing secrets**
+
 -   [ ] Implement create, edit, and delete.
--   [ ] Implement reveal/hide and copy-to-clipboard in the UI.
--   [ ] Implement the secret generator in the browser (D8).
 -   [ ] Add Form Request validation and Policies (users access only
     their own secrets).
--   [ ] Add tests for validation, ownership, encryption, and category
-    deletion behaviour.
--   [ ] Implement the corresponding Inertia pages.
+-   [ ] Implement the secret generator in the browser (D8).
+-   [ ] Add tests for validation and ownership.
+
+**Step 4 — Documentation**
+
+-   [ ] Update the documentation with the Phase 5 conventions.
 
 ### Deliverables
 
