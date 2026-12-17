@@ -196,14 +196,15 @@ by tests.
 
 **Step 1 — Data layer**
 
--   [ ] Create the Secrets module (provider, registration, routes).
--   [ ] Implement migrations, models, factories, and seeders.
--   [ ] Encrypt sensitive fields at rest with `encrypted` casts (D5).
--   [ ] Add tests for encryption, ownership constraints, and category
+-   [X] Implement migrations, models, factories, and seeders.
+-   [X] Encrypt sensitive fields at rest with `encrypted` casts (D5).
+-   [X] Add tests for encryption, ownership constraints, and category
     deletion behaviour (D1).
 
 **Step 2 — Viewing secrets**
 
+-   [ ] Register the Secrets module (provider, registration, routes)
+    together with its first route.
 -   [ ] Implement secret listing with pagination and category filter.
 -   [ ] Implement the secret page with reveal/hide and
     copy-to-clipboard.
