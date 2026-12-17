@@ -161,9 +161,9 @@ mechanisms is introduced.
 
 ### Tasks
 
--   [ ] Design the category schema (owned by a user).
 -   [X] Decide whether tests should run against PostgreSQL instead of
     in-memory SQLite once PostgreSQL-specific constraints are used.
+-   [X] Design the category schema (owned by a user).
 -   [ ] Implement migrations, models, factories, and seeders.
 -   [ ] Implement category listing with pagination.
 -   [ ] Implement create, edit, and delete.

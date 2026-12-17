@@ -56,6 +56,28 @@ Not planned as separate modules:
 | D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). | Users must not be locked out; reset does not lose secrets because encryption uses `APP_KEY` (D5).   |
 | D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; candidate for Phase 7.                                                        |
 
+## Data model
+
+### `categories`
+
+| Column       | Type                    | Rules                          | Comment                                    |
+|--------------|-------------------------|--------------------------------|--------------------------------------------|
+| `id`         | bigint, PK              | auto increment                 |                                            |
+| `user_id`    | bigint, FK → `users.id` | not null, `ON DELETE CASCADE`  | The owner; deleted together with the user. |
+| `name`       | varchar(150)            | not null                       | Length inherited from the legacy app.      |
+| `created_at` | timestamp               | nullable                       | Set by Eloquent.                           |
+| `updated_at` | timestamp               | nullable                       | Set by Eloquent.                           |
+
+Constraints:
+
+-   `UNIQUE (user_id, name)` — a user cannot have two categories with the
+    same name; different users can. Case-sensitive ("Email" ≠ "email").
+    The index also serves queries filtered by `user_id`.
+
+Changes from the legacy schema: `uid` → `user_id` (Laravel convention),
+`slug` removed (routes use the id), foreign key and unique constraint
+added.
+
 ## Legacy reference
 
 -   Repository: `access-manager-szakdolgozat`, `master` branch (custom PHP
