@@ -7,7 +7,9 @@ use App\Modules\Identity\Fortify\LogoutResponse;
 use App\Modules\Identity\Fortify\ResetUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserProfileInformation;
+use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -46,8 +48,48 @@ class IdentityServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/routes.php');
 
-        RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Rate limits for the Fortify forms (M2). Every limited form allows five
+     * attempts per minute; the sixth gets a validation error on the form.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by(app(LoginRateLimiter::class)->throttleKeyFor($request))
+            ->response($this->tooManyAttempts('email')));
+
+        // Added to every Fortify route in config/fortify.php; only the forms
+        // listed here are limited.
+        RateLimiter::for('identity-forms', function (Request $request) {
+            $route = $request->route()?->getName();
+
+            return match ($route) {
+                'register.store', 'password.email', 'password.update' => Limit::perMinute(5)
+                    ->by($route.'|'.$request->ip())
+                    ->response($this->tooManyAttempts('email')),
+                'user-password.update' => Limit::perMinute(5)
+                    ->by($route.'|'.$request->user()?->getAuthIdentifier())
+                    ->response($this->tooManyAttempts('current_password', 'updatePassword')),
+                default => Limit::none(),
+            };
         });
+    }
+
+    /**
+     * Instead of the default 429 error page, which Inertia cannot show as a
+     * page, send the user back to the form with an error on the given field.
+     *
+     * @return Closure(Request, array<string, int|string>): RedirectResponse
+     */
+    private function tooManyAttempts(string $field, string $errorBag = 'default'): Closure
+    {
+        return fn (Request $request, array $headers) => back()->withErrors([
+            $field => __('Too many attempts. Please try again in :seconds seconds.', [
+                'seconds' => $headers['Retry-After'] ?? 60,
+            ]),
+        ], $errorBag);
     }
 }

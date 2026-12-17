@@ -14,7 +14,7 @@ weakens protection; **Low** — documented, revisited later.
 | H1 | High     | A manually sent `remember` field created a long-lived remember cookie, bypassing the 15-minute logout (D7). | Fixed: `IgnoreRememberMe` middleware on Fortify routes. |
 | H2 | High     | Secret pages could stay in the browser: `Cache-Control` allowed storing them, and Inertia kept the props (including the password) unencrypted in the browser history. | Fixed: `no-store` and Inertia history encryption on secret pages; history cleared on logout and on the login page. |
 | M1 | Medium   | After a password change or reset, other sessions of the user stayed logged in.                             | Fixed: `authenticateSessions()` adds `AuthenticateSession` to the `web` group; the session that changed the password stays logged in. |
-| M2 | Medium   | Only login is rate limited; registration, password reset, and password change are not.                     | Open    |
+| M2 | Medium   | Only login was rate limited; registration, password reset, and password change were not. The login limit answered with a 429 error page that Inertia cannot display. | Fixed: five attempts per minute on every Fortify form (D18); the sixth gets a validation error on the form. |
 | M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignores everything after 72 bytes.             | Open    |
 | M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Open    |
 | M5 | Medium   | That a secret's category belongs to the same user is enforced only by validation, not by the database.   | Open — to be discussed |
@@ -47,8 +47,8 @@ Documented only; revisited later.
 -   **SQL injection:** queries use the query builder; `LIKE` patterns are
     escaped (`LikePattern`).
 -   **XSS:** React escapes output; `dangerouslySetInnerHTML` is not used.
--   **Login:** generic error message, rate limit of 5 attempts per
-    minute per email and IP, emails lowercased (`lowercase_usernames`).
+-   **Login:** generic error message, emails lowercased
+    (`lowercase_usernames`).
 -   **Storage:** user passwords hashed with bcrypt (12 rounds); secret
     fields encrypted with AES-256 and a MAC (D5); `APP_KEY` has never
     been committed.
