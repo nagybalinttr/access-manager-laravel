@@ -55,6 +55,8 @@ Not planned as separate modules:
 | D10 | Authentication uses **Laravel Fortify** (headless) with our own Inertia pages.                | Laravel-maintained auth backend; the React starter kit uses it too. No custom password handling.    |
 | D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). | Users must not be locked out; reset does not lose secrets because encryption uses `APP_KEY` (D5).   |
 | D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; candidate for Phase 7.                                                        |
+| D13 | Tests run against **PostgreSQL** (`access_manager_test`), not in-memory SQLite.                | Constraints and queries behave as in production: e.g. `LIKE` is case-sensitive in PostgreSQL but not in SQLite. |
+| D14 | Category search is a **case-insensitive substring** match on the name, within the user's own categories; `%` and `_` match literally. | Matches what users expect from a search box; part of the list (`?search=`), not a separate page.   |
 
 ## Data model
 

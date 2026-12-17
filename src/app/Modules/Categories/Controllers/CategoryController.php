@@ -19,11 +19,17 @@ class CategoryController
 {
     public function index(Request $request, ListCategories $listCategories): Response
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+        ]);
+
         /** @var User $user */
         $user = $request->user();
+        $search = $request->string('search')->value();
 
         return Inertia::render('Categories/Index', [
-            'categories' => $listCategories->handle($user),
+            'categories' => $listCategories->handle($user, $search),
+            'filters' => ['search' => $search],
         ]);
     }
 
