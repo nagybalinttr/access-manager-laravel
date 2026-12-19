@@ -4,6 +4,7 @@ namespace App\Modules\Identity;
 
 use App\Modules\Identity\Fortify\CreateNewUser;
 use App\Modules\Identity\Fortify\LogoutResponse;
+use App\Modules\Identity\Fortify\PasswordResetLinkResponse;
 use App\Modules\Identity\Fortify\ResetUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserProfileInformation;
@@ -15,7 +16,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
 
@@ -24,6 +27,8 @@ class IdentityServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
+        $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->singleton(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
     }
 
     public function boot(): void
