@@ -262,11 +262,11 @@ containers; no CI pipeline is planned.
 
 **Step 2 — Decisions and fixes**
 
--   [ ] Decide on user enumeration: the password reset form reveals
+-   [X] Decide on user enumeration: the password reset form reveals
     whether an email is registered (registration does too).
 -   [X] Decide whether the server should ignore a manually sent
     `remember` flag on login (the UI no longer offers it, D7).
--   [ ] Consider two-factor authentication or passkeys (D12).
+-   [X] Consider two-factor authentication or passkeys (D12).
 -   [X] Consider a composite foreign key `(category_id, user_id)` so the
     database also enforces that a secret's category has the same owner.
 -   [X] Fix the issues found in the review.
@@ -313,6 +313,8 @@ maintenance.
 
 -   [ ] Create production Docker configuration.
 -   [ ] Configure production environment variables and secrets.
+-   [ ] Send mail through a queue, so the response time of the forgot
+    password form does not reveal whether an email is registered (L1).
 -   [ ] Add the security headers to static files served by nginx
     (Laravel adds them only to its own responses).
 -   [ ] Configure asset build and deployment process.

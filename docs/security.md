@@ -25,7 +25,7 @@ Documented only; revisited later.
 
 | #  | Finding | Note |
 |----|---------|------|
-| L1 | **User enumeration:** the password reset form and registration reveal whether an email is registered. | Open decision. |
+| L1 | **User enumeration:** the password reset form and registration reveal whether an email is registered. | Partly fixed: the forgot password form gives the same answer for every email (`PasswordResetLinkResponse`). Registration and email change still reveal it ("The email has already been taken."); accepted, slowed down by the rate limit (D18). Revisit together with L6: hiding it requires email verification. Login does not reveal it (generic message, same response time). |
 | L2 | **Version disclosure:** responses contain `Server: nginx/<version>` and `X-Powered-By: PHP/<version>`. | Production configuration (Phase 8). |
 | L3 | **Production settings:** `APP_DEBUG=true` and no `SESSION_SECURE_COOKIE` in the development configuration. | Production configuration (Phase 8). |
 | L4 | **`APP_KEY`:** losing it makes every secret unreadable; after a key change, `APP_PREVIOUS_KEYS` keeps old secrets readable, but there is no command to re-encrypt them; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Known limitation; backups in Phase 8. |
