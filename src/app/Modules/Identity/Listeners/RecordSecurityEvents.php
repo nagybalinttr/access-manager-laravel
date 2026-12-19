@@ -12,6 +12,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Events\PasswordUpdatedViaController;
 
 /**
@@ -37,9 +38,11 @@ class RecordSecurityEvents
 
     public function lockout(Lockout $event): void
     {
+        // The rate limiter runs before Fortify lowercases the typed email;
+        // emails are stored in lowercase (lowercase_usernames).
         $email = $event->request->input('email');
 
-        $this->store(SecurityEventType::Lockout, is_string($email) ? User::where('email', $email)->first() : null);
+        $this->store(SecurityEventType::Lockout, is_string($email) ? User::where('email', Str::lower($email))->first() : null);
     }
 
     public function logout(Logout $event): void
