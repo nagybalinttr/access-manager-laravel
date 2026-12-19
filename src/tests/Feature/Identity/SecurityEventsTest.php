@@ -67,6 +67,16 @@ it('records the attempts blocked by the login rate limit', function () {
         ->and(SecurityEvent::where('type', SecurityEventType::Lockout)->sole()->user_id)->toBe($user->id);
 });
 
+it('finds the account of a lockout whatever the case of the typed email', function () {
+    $user = User::factory()->create(['email' => 'locked-out@example.com']);
+
+    foreach (range(1, 6) as $attempt) {
+        $this->post(route('login'), ['email' => 'Locked-Out@Example.COM', 'password' => 'wrong-password']);
+    }
+
+    expect(SecurityEvent::where('type', SecurityEventType::Lockout)->sole()->user_id)->toBe($user->id);
+});
+
 it('records a logout', function () {
     $user = User::factory()->create();
 
