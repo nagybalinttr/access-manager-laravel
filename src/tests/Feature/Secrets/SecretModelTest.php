@@ -83,7 +83,20 @@ it('requires a password', function () {
     Secret::factory()->create(['password' => null]);
 })->throws(QueryException::class);
 
-it('keeps the secrets when their category is deleted', function () {
+it('rejects a category of another user in the database', function () {
+    $category = Category::factory()->create();
+
+    Secret::factory()->create(['category_id' => $category->id]);
+})->throws(QueryException::class, 'secrets_category_id_user_id_foreign');
+
+it('rejects moving a secret into a category of another user in the database', function () {
+    $secret = Secret::factory()->create();
+    $category = Category::factory()->create();
+
+    $secret->category()->associate($category)->save();
+})->throws(QueryException::class, 'secrets_category_id_user_id_foreign');
+
+it('keeps the secrets and their owner when their category is deleted', function () {
     $category = Category::factory()->create();
     $secret = Secret::factory()->inCategory($category)->create();
 
@@ -91,7 +104,8 @@ it('keeps the secrets when their category is deleted', function () {
 
     expect($secret->fresh())
         ->not->toBeNull()
-        ->category_id->toBeNull();
+        ->category_id->toBeNull()
+        ->user_id->toBe($category->user_id);
 });
 
 it('deletes the secrets together with their user', function () {

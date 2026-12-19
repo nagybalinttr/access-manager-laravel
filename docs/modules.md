@@ -193,6 +193,7 @@ Route::put('/categories/{category}', [CategoryController::class, 'update'])
     |----------------------------|----------------------------------------------------------------------------|
     | `varchar(150)`             | `max:150`                                                                  |
     | `UNIQUE (user_id, name)`   | `Rule::unique(Category::class)->where('user_id', $userId)->ignore($category)` |
+    | FK `(category_id, user_id) → categories (id, user_id)` | `Rule::exists(Category::class, 'id')->where('user_id', $userId)` |
     | encrypted `text`           | `max:255` / `max:5000` on the plain value (the column has no limit, see [domain.md](domain.md)) |
 
 -   Query-string input (e.g. `?search=`) is validated too, with
