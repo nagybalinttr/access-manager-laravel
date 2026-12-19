@@ -310,9 +310,10 @@ step.
 
 ## Current status
 
-Phases 0--5 are complete: project foundation, module structure,
-authentication (Identity), category management (Categories), and
-encrypted secret management (Secrets). Phase 6 (data migration) is
+Phases 0--5 and 7 are complete: project foundation, module structure,
+authentication (Identity), category management (Categories), encrypted
+secret management (Secrets), and security and quality hardening (see
+[docs/security.md](docs/security.md)). Phase 6 (data migration) is
 intentionally skipped. See the [roadmap](ROADMAP.md) for the current
 phase.
 
@@ -324,7 +325,8 @@ phase.
     glossary, modules, and design decisions.
 -   [Module conventions](docs/modules.md) --- structure, naming,
     dependency rules, and how to add a module.
--   [Security review](docs/security.md) --- findings of the Phase 7
-    review, their status, and known limitations.
+-   [Security and quality](docs/security.md) --- security requirements
+    and their tests, checklist for changes, known limitations, and the
+    findings of the Phase 7 review.
 -   [Legacy feature list](docs/legacy-feature-list.md) --- features
     found in the legacy application.

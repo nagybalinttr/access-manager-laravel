@@ -289,7 +289,7 @@ containers; no CI pipeline is planned.
 
 **Step 6 — Documentation**
 
--   [ ] Write the security and quality checklist and the known
+-   [X] Write the security and quality checklist and the known
     limitations.
 
 ### Deliverables

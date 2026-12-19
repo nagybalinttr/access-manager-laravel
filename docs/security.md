@@ -1,10 +1,94 @@
-# Security review
+# Security and quality
 
-Outcome of the Phase 7 security review. Decisions referenced as D1, D2, …
-are in [domain.md](domain.md). This document becomes the security and
-quality checklist at the end of Phase 7.
+The security requirements of the application with the tests that cover
+them, the checklist for changes, the known limitations, and the outcome
+of the Phase 7 security review. Decisions referenced as D1, D2, … are in
+[domain.md](domain.md); code conventions in [modules.md](modules.md).
 
-## Findings
+## Security requirements
+
+Every requirement is enforced in code and covered by automated tests
+(`tests/Feature/…` unless noted).
+
+| Area | Requirement | Enforced by | Tests |
+|------|-------------|-------------|-------|
+| Authorization | A user sees and changes only their own categories and secrets. | Policies + `can` on routes; `whereBelongsTo` in lists; owner from `auth()` only | `Categories/*`, `Secrets/*` ("forbids … of another user", "lists only …", "ignores an owner sent in the request") |
+| Ownership in the database | A secret's category belongs to the same user. | Scoped `Rule::exists`; composite foreign key (M5) | `Secrets/CreateSecretTest`, `UpdateSecretTest`, `SecretModelTest` |
+| Mass assignment | `user_id` and `category_id` cannot be set from the request. | `#[Fillable]` | `Secrets/SecretModelTest`, `CreateSecretTest` |
+| Encryption at rest | Username, password, and notes of a secret are encrypted (D5) and never serialized. | `encrypted` casts, `#[Hidden]` | `Secrets/SecretModelTest` |
+| Secrets in the browser | Password and notes only on the secret's own pages (D15); not cached, history encrypted and cleared on logout. | Explicit props; `no-store`, `inertia.encrypt`; `LogoutResponse` | `Secrets/ListSecretsTest`, `SecretBrowserStorageTest` |
+| Passwords | At least 12 characters, at most 72 bytes; bcrypt (D6). | `Password::defaults()`, `PasswordValidationRules` | `Identity/PasswordRulesTest` |
+| Sessions | Logout after 15 minutes of inactivity; no "Remember me" (D7). | `SESSION_LIFETIME`, `IgnoreRememberMe` | `Identity/InactivityLogoutTest`, `RememberMeTest` |
+| Sessions | A password change or reset logs out the other sessions (D17). | `authenticateSessions()` | `Identity/OtherSessionsLogoutTest` |
+| Brute force | 5 attempts per minute on the Fortify forms (D18). | Named rate limiters | `Identity/RateLimitTest` |
+| User enumeration | Login and forgot password answer the same for every email (L1). | Fortify message; `PasswordResetLinkResponse` | `Identity/LoginTest`, `PasswordResetTest` |
+| Browser | Security headers on every Laravel response. | `SetSecurityHeaders` | `SecurityHeadersTest` |
+| Errors | No technical details on error pages when debug is off (D20). | `bootstrap/app.php`, `Error` page | `ErrorPagesTest` |
+| Logs | No argument values in stack traces. | `docker/php/app.ini` | `Unit/PhpConfigurationTest` |
+| Audit | Security events recorded for 90 days, without credentials (D19). | `RecordSecurityEvents`, scheduler | `Identity/SecurityEventsTest` |
+| Architecture | Module boundaries, naming, no debug functions, no weak hashing or random functions. | Pest architecture tests | `Unit/ArchitectureTest` |
+
+## Checklist for changes
+
+Before a commit, all checks must pass:
+
+```bash
+docker compose exec app php artisan test
+docker compose exec app composer analyse
+docker compose exec app ./vendor/bin/pint --test
+docker compose exec node npm run typecheck
+```
+
+When a phase is finished, before a release, and about monthly:
+`composer audit` and `npm audit` (README, "Dependency updates").
+
+For a change that adds a route, a model, or a field:
+
+-   [ ] A route with a record has `->can(...)` and a Policy; lists are
+    scoped to the user; the owner comes from `auth()`, never from the
+    request.
+-   [ ] A test acts as a second user and gets 403 (or does not see the
+    record in lists).
+-   [ ] Input is validated in a Form Request; references to other
+    records are scoped to the user (`Rule::exists(...)->where(...)`).
+-   [ ] A foreign key that implies ownership is also enforced by the
+    database.
+-   [ ] Pages get explicit props, never a whole model; sensitive fields
+    only where they are displayed (D15).
+-   [ ] Sensitive columns are `encrypted` and `#[Hidden]`.
+-   [ ] Nothing from the "never logged" list in
+    [modules.md](modules.md) reaches the log.
+-   [ ] Decisions are recorded in [domain.md](domain.md), conventions in
+    [modules.md](modules.md).
+
+## Known limitations
+
+Accepted for now; the related findings are below.
+
+-   **Not zero-knowledge:** the server encrypts secrets with `APP_KEY`.
+    Whoever has the server and the database can read every secret;
+    losing `APP_KEY` makes every secret unreadable; there is no command
+    to re-encrypt secrets after a key change (L4).
+-   **No two-factor authentication or passkeys** (D12).
+-   **No email verification:** an email address can be registered by
+    someone else; registration reveals whether an email is registered
+    (L1, L6).
+-   **Browser:** a copied password stays in the clipboard (L5); an idle
+    tab keeps the history key after the session expires (L7).
+-   **Search:** only the title of a secret can be searched, because the
+    other fields are encrypted (D16).
+-   **Account:** users cannot delete their account or see their security
+    events.
+-   **Rate limits** are per IP for registration and password reset;
+    users behind the same IP share the limit.
+-   **Not prepared for production:** development settings (L2, L3),
+    mail written to the log, no `TrustProxies`, no security headers on
+    static files, no backups. The application is not planned to run in
+    production; Phase 8 lists these tasks.
+
+## Phase 7 security review
+
+### Findings
 
 Severity: **High** — undermines a security requirement; **Medium** —
 weakens protection; **Low** — documented, revisited later.
@@ -19,7 +103,7 @@ weakens protection; **Low** — documented, revisited later.
 | M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Fixed: global `SetSecurityHeaders` middleware on every Laravel response. Static files served by nginx do not get them yet (Phase 8). |
 | M5 | Medium   | That a secret's category belongs to the same user was enforced only by validation, not by the database.  | Fixed: composite foreign key `(category_id, user_id)` with `ON DELETE SET NULL (category_id)`. |
 
-## Low-priority findings
+### Low-priority findings
 
 Documented only; revisited later.
 
@@ -33,7 +117,7 @@ Documented only; revisited later.
 | L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |
 | L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Optional: a client-side inactivity timer that calls `router.clearHistory()` after 15 minutes. |
 
-## Dependencies
+### Dependencies
 
 Audited on 2026-12-19 (Phase 7, Step 4). `composer audit` reported 26
 advisories in `symfony/*` 7.4.26 and `guzzlehttp/guzzle` 8.7.0, published
@@ -43,7 +127,7 @@ Symfony 7.4.27, Laravel 13.48, Guzzle 8.8.1; Vite 8.4.4, TypeScript 7.1,
 Inertia 3.12). Both audits are now clean. Update strategy: manual, see
 the README ("Dependency updates").
 
-## Logging and error handling
+### Logging and error handling
 
 Reviewed in Phase 7, Step 5; rules in [modules.md](modules.md)
 ("Logging and errors").
@@ -64,7 +148,7 @@ Reviewed in Phase 7, Step 5; rules in [modules.md](modules.md)
     be needed. Neither matters as long as the application does not run
     in production.
 
-## Reviewed without findings
+### Reviewed without findings
 
 -   **Authorization:** every route with a record uses `can`; lists are
     scoped to the user; the owner is never taken from the request.
