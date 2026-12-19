@@ -14,6 +14,24 @@ services:
     networks:
       - access-manager
 
+  # Runs the scheduled tasks of routes/console.php and the modules every
+  # minute (e.g. pruning old security events, see D19).
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: access-manager-scheduler
+    working_dir: /var/www/html
+    command: php artisan schedule:work
+    restart: unless-stopped
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - access-manager
+
   nginx:
     image: nginx:alpine
     container_name: access-manager-nginx
