@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -29,10 +30,22 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->respond(function (Response $response) {
-            if ($response->getStatusCode() === 419) {
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            $status = $response->getStatusCode();
+
+            if ($status === 419) {
                 return redirect()->route('login')
                     ->with('status', 'Your session has expired. Please log in again.');
+            }
+
+            // Error pages in the application's layout. With APP_DEBUG on, Laravel's
+            // detailed error page is kept for debugging.
+            if (in_array($status, [403, 404, 500, 503], true)
+                && ! app()->hasDebugModeEnabled()
+                && ! $request->expectsJson()) {
+                return Inertia::render('Error', ['status' => $status])
+                    ->toResponse($request)
+                    ->setStatusCode($status);
             }
 
             return $response;
