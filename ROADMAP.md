@@ -279,7 +279,7 @@ containers; no CI pipeline is planned.
 
 **Step 4 — Dependencies**
 
--   [ ] Review dependency vulnerabilities (`composer audit`,
+-   [X] Review dependency vulnerabilities (`composer audit`,
     `npm audit`) and define an update strategy.
 
 **Step 5 — Logging and error handling**
