@@ -1,5 +1,9 @@
 <?php
 
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
+use Illuminate\Foundation\Http\FormRequest;
+
 /*
 |--------------------------------------------------------------------------
 | Module dependencies
@@ -60,7 +64,38 @@ foreach (array_keys(MODULES) as $module) {
         ->expect("App\\Modules\\{$module}\\Controllers")
         ->classes()
         ->toHaveSuffix('Controller');
+
+    arch("{$module} policies have the Policy suffix")
+        ->expect("App\\Modules\\{$module}\\Policies")
+        ->classes()
+        ->toHaveSuffix('Policy');
+
+    arch("{$module} form requests have the Request suffix")
+        ->expect("App\\Modules\\{$module}\\Requests")
+        ->classes()
+        ->toHaveSuffix('Request');
+
+    arch("{$module} form requests extend FormRequest")
+        ->expect("App\\Modules\\{$module}\\Requests")
+        ->classes()
+        ->toExtend(FormRequest::class);
+
+    // Actions receive plain values, not the request (docs/modules.md).
+    arch("{$module} actions do not depend on the HTTP layer")
+        ->expect("App\\Modules\\{$module}\\Actions")
+        ->not->toUse(['Illuminate\\Http', 'Illuminate\\Foundation\\Http']);
+
+    // Laravel cannot guess the factory of a model outside App\\Models.
+    arch("{$module} models declare their factory")
+        ->expect("App\\Modules\\{$module}\\Models")
+        ->classes()
+        ->toHaveAttribute(UseFactory::class);
 }
+
+arch('factories declare their model')
+    ->expect('Database\\Factories')
+    ->classes()
+    ->toHaveAttribute(UseModel::class);
 
 /*
 |--------------------------------------------------------------------------

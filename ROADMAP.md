@@ -273,9 +273,9 @@ containers; no CI pipeline is planned.
 
 **Step 3 — Automated checks**
 
--   [ ] Add or improve architecture tests where useful (e.g. Policy and
+-   [X] Add or improve architecture tests where useful (e.g. Policy and
     Form Request naming).
--   [ ] Run the full Pest test suite, Pint, Larastan / PHPStan, and tsc.
+-   [X] Run the full Pest test suite, Pint, Larastan / PHPStan, and tsc.
 
 **Step 4 — Dependencies**
 

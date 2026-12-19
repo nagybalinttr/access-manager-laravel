@@ -68,8 +68,8 @@ pages to use.
 | Model          | Singular                                                   | `Category`                                |
 | Controller     | Singular model + `Controller` ✅                            | `CategoryController`                      |
 | Action         | Verb + noun, no suffix                                     | `CreateCategory`, `ListCategories`        |
-| Form Request   | Model + `Request` if create and update share the rules, otherwise `Store` / `Update` + model + `Request` | `CategoryRequest`                         |
-| Policy         | Model + `Policy`                                           | `CategoryPolicy`                          |
+| Form Request   | Model + `Request` if create and update share the rules, otherwise `Store` / `Update` + model + `Request` ✅; extends `FormRequest` ✅ | `CategoryRequest`                         |
+| Policy         | Model + `Policy` ✅                                          | `CategoryPolicy`                          |
 | URL            | Plural, kebab-case                                         | `/categories`, `/categories/{category}`   |
 | Route name     | `{resource}.{action}` with resource action names           | `categories.index`, `profile.edit`        |
 | Table          | Plural, snake_case                                         | `categories`                              |
@@ -94,7 +94,7 @@ position; otherwise the create page returns `404`.
 
 Models live in their module (`App\Modules\Identity\Models\User`), but
 factories stay in `database/factories`. Laravel cannot guess the pairing
-for module models, so both sides declare it:
+for module models, so both sides declare it ✅:
 
 ```php
 #[UseFactory(UserFactory::class)]   // on the model
@@ -114,7 +114,7 @@ Without them `User::factory()` fails with
     no business logic: request in → Action → response out.
 -   Actions do not check permissions; the route has already done it
     (see below). They receive plain values (`string $name`), not the
-    request.
+    request; they do not use `Illuminate\Http` ✅.
 
 ## Ownership and authorization
 
@@ -410,7 +410,9 @@ The `Categories` module is the reference implementation.
 
 -   module dependency direction and public-part rules;
 -   Shared and application-shell rules;
--   Action and Controller naming;
+-   Action, Controller, Policy, and Form Request naming; Form Requests
+    extend `FormRequest`; Actions do not use the HTTP layer;
+-   `#[UseFactory]` on module models and `#[UseModel]` on factories;
 -   Pest `php` and `security` presets (no `var_dump`, `die`, `md5`,
     `rand`, `str_shuffle`, `eval`, …);
 -   no `dd`, `ddd`, or `env()` in application code (`env()` belongs in
