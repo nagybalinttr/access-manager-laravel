@@ -17,7 +17,7 @@ weakens protection; **Low** — documented, revisited later.
 | M2 | Medium   | Only login was rate limited; registration, password reset, and password change were not. The login limit answered with a 429 error page that Inertia cannot display. | Fixed: five attempts per minute on every Fortify form (D18); the sixth gets a validation error on the form. |
 | M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignored everything after 72 bytes.             | Fixed: at least 12 characters and at most 72 bytes (D6). |
 | M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Fixed: global `SetSecurityHeaders` middleware on every Laravel response. Static files served by nginx do not get them yet (Phase 8). |
-| M5 | Medium   | That a secret's category belongs to the same user is enforced only by validation, not by the database.   | Open — to be discussed |
+| M5 | Medium   | That a secret's category belongs to the same user was enforced only by validation, not by the database.  | Fixed: composite foreign key `(category_id, user_id)` with `ON DELETE SET NULL (category_id)`. |
 
 ## Low-priority findings
 

@@ -254,22 +254,22 @@ containers; no CI pipeline is planned.
 **Step 1 — Security review**
 
 -   [X] Review authentication and authorization paths.
--   [ ] Check mass-assignment protection and input validation.
--   [ ] Review secret encryption and `APP_KEY` handling (key rotation,
+-   [X] Check mass-assignment protection and input validation.
+-   [X] Review secret encryption and `APP_KEY` handling (key rotation,
     `APP_PREVIOUS_KEYS`).
--   [ ] Review CSRF, session, and cookie settings.
--   [ ] Review database constraints and transaction boundaries.
+-   [X] Review CSRF, session, and cookie settings.
+-   [X] Review database constraints and transaction boundaries.
 
 **Step 2 — Decisions and fixes**
 
 -   [ ] Decide on user enumeration: the password reset form reveals
     whether an email is registered (registration does too).
--   [ ] Decide whether the server should ignore a manually sent
+-   [X] Decide whether the server should ignore a manually sent
     `remember` flag on login (the UI no longer offers it, D7).
 -   [ ] Consider two-factor authentication or passkeys (D12).
--   [ ] Consider a composite foreign key `(category_id, user_id)` so the
+-   [X] Consider a composite foreign key `(category_id, user_id)` so the
     database also enforces that a secret's category has the same owner.
--   [ ] Fix the issues found in the review.
+-   [X] Fix the issues found in the review.
 
 **Step 3 — Automated checks**
 

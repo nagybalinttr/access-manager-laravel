@@ -90,7 +90,7 @@ added.
 |---------------|------------------------------|---------------------------------|-----------|--------------------------------------------------|
 | `id`          | bigint, PK                   | auto increment                  |           |                                                  |
 | `user_id`     | bigint, FK → `users.id`      | not null, `ON DELETE CASCADE`   |           | The owner (D2); deleted together with the user.  |
-| `category_id` | bigint, FK → `categories.id` | nullable, `ON DELETE SET NULL`  |           | Optional (D1); set to null when the category is deleted. |
+| `category_id` | bigint, FK with `user_id` → `categories (id, user_id)` | nullable, `ON DELETE SET NULL (category_id)` |           | Optional (D1); set to null when the category is deleted. Must be a category of the same user. |
 | `title`       | varchar(255)                 | not null                        | no        | Shown in lists; used for sorting and search. Max 255. |
 | `username`    | text                         | nullable                        | yes       | Max 255 (validated).                             |
 | `password`    | text                         | not null                        | yes       | Max 255 (validated).                             |
@@ -106,9 +106,14 @@ Constraints and indexes:
     automatically.
 -   No unique constraint on the title: two "Gmail" secrets for two
     accounts are normal.
--   The category must belong to the same user. The foreign key only
-    checks that it exists, so this is enforced by validation
-    (`Rule::exists(...)->where('user_id', ...)`) and covered by a test.
+-   The category must belong to the same user. The composite foreign
+    key `(category_id, user_id) → categories (id, user_id)` enforces it in
+    the database; it needs `UNIQUE (id, user_id)` on `categories`. On
+    category deletion it uses `ON DELETE SET NULL (category_id)`
+    (PostgreSQL 15+), which clears only the category and keeps the owner.
+    A secret without a category is not checked (`MATCH SIMPLE`).
+    Validation (`Rule::exists(...)->where('user_id', ...)`) gives the user
+    a message before the database would reject the row.
 
 Encrypted columns use `text`: the `encrypted` cast stores a base64 JSON
 payload (IV, value, MAC) that is much longer than the original value.
