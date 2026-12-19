@@ -33,6 +33,16 @@ Documented only; revisited later.
 | L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |
 | L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Optional: a client-side inactivity timer that calls `router.clearHistory()` after 15 minutes. |
 
+## Dependencies
+
+Audited on 2026-12-19 (Phase 7, Step 4). `composer audit` reported 26
+advisories in `symfony/*` 7.4.26 and `guzzlehttp/guzzle` 8.7.0, published
+on 2026-12-16; `npm audit` reported none. All packages were updated
+within their version constraints (22 Composer packages, among them
+Symfony 7.4.27, Laravel 13.48, Guzzle 8.8.1; Vite 8.4.4, TypeScript 7.1,
+Inertia 3.12). Both audits are now clean. Update strategy: manual, see
+the README ("Dependency updates").
+
 ## Reviewed without findings
 
 -   **Authorization:** every route with a record uses `can`; lists are

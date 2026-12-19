@@ -185,6 +185,8 @@ automatically. Open <http://localhost:8080>.
 | Check formatting only      | `docker compose exec app ./vendor/bin/pint --test`  |
 | Static analysis (Larastan) | `docker compose exec app composer analyse`          |
 | TypeScript type check      | `docker compose exec node npm run typecheck`        |
+| Security audit (PHP)       | `docker compose exec app composer audit`            |
+| Security audit (npm)       | `docker compose exec node npm audit`                |
 | Production asset build     | `docker compose exec node npm run build`            |
 | Reset the database         | `docker compose exec app php artisan migrate:fresh` |
 | Read sent emails (log mailer) | `docker compose exec app tail -n 80 storage/logs/laravel.log` |
@@ -272,6 +274,19 @@ test runs in a transaction that is rolled back, so the development
 database is never touched. PostgreSQL is used instead of in-memory
 SQLite because constraints and queries must behave as in production
 (see D13 in [docs/domain.md](docs/domain.md)).
+
+### Dependency updates
+
+Dependencies are checked and updated manually; there is no CI and no
+Dependabot. Run `composer audit` and `npm audit`:
+
+-   when a phase is finished and before a release;
+-   about once a month in between.
+
+When an audit reports a vulnerability, update within the existing
+version constraints (`composer update`, `npm update`), then run the
+tests, Larastan, Pint, the type check, and both audits again. Major
+version upgrades are separate, planned changes.
 
 ## Development workflow
 
