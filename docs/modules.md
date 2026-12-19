@@ -26,6 +26,8 @@ app/Modules/Categories/
 ├── routes.php                      the module's routes, inside the `web` middleware group
 ├── Actions/                        one use case per class
 ├── Controllers/                    HTTP layer
+├── Enums/                          PHP enums (e.g. Identity/SecurityEventType)
+├── Listeners/                      event listeners and subscribers (e.g. Identity/RecordSecurityEvents)
 ├── Middleware/                     HTTP middleware owned by the module (e.g. Identity/IgnoreRememberMe)
 ├── Models/                         Eloquent models
 ├── Policies/                       authorization
@@ -359,6 +361,65 @@ passes `data`, `setData`, `errors`, and `processing` down, so the create
 page can `post()` and the edit page can `put()`. Form fields are strings
 (`category_id: ''` for "no category"); the server turns empty strings
 into `null`.
+
+## Logging and errors
+
+**Never written to the log** (`storage/logs`) or to the `security_events`
+table:
+
+-   user passwords, secret fields (`password`, `notes`, `username`),
+    password reset tokens, session ids, `APP_KEY`;
+-   the whole request input (`$request->all()`), which can contain any
+    of the above;
+-   an email address that does not belong to an existing user (users
+    sometimes type their password into the email field).
+
+Log ids instead (`user_id`, `secret_id`). Laravel's `dontFlash` list
+keeps `password`, `password_confirmation`, and `current_password` out of
+the old input sent back after a validation error.
+
+**Stack traces** contain no argument values:
+`zend.exception_ignore_args = On` in `docker/php/app.ini`. Otherwise a
+failing `$secret->password = '…'` would write the beginning of the
+password into the log (`Model->__set('password', '…')`).
+`tests/Unit/PhpConfigurationTest.php` checks the setting.
+
+**Security events** (D19) are recorded by the Identity module, not by
+calling a logger in controllers: `Listeners/RecordSecurityEvents` is an
+event subscriber, registered with `Event::subscribe()` in
+`IdentityServiceProvider`, for the authentication events of Laravel and
+Fortify (`Login`, `Failed`, `Logout`, `Registered`, `PasswordReset`,
+`PasswordUpdatedViaController`). It stores them with the
+`RecordSecurityEvent` Action. Two details:
+
+-   `Failed` carries the typed credentials (`$event->credentials`); only
+    `$event->user` is used.
+-   Fortify fires `Lockout` only with its own throttling, which the
+    named `login` limiter replaces (D18); the limiter's `response()`
+    fires it.
+
+**Error pages** (D20): `bootstrap/app.php` renders the `Error` Inertia
+page for 403, 404, 500, and 503 when debug mode is off and the request
+does not expect JSON, keeping the status code. `Route::fallback()` in
+`routes/web.php` sends unknown URLs through the `web` group, so the 404
+page also has the session and the shared props (logged-in user).
+
+## Scheduled tasks
+
+The `scheduler` container runs `php artisan schedule:work`, which
+starts the due tasks every minute. A module registers its own tasks in
+its service provider:
+
+```php
+$this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+    $schedule->command(PruneCommand::class, ['--model' => [SecurityEvent::class]])->daily();
+});
+```
+
+`model:prune` looks for prunable models only in `app/Models` by default,
+so module models are named with `--model`. A model is prunable with the
+`Prunable` or `MassPrunable` trait and a `prunable()` query.
+`php artisan schedule:list` shows every task.
 
 ## Application shell: global middleware
 

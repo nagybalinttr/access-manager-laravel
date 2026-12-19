@@ -284,7 +284,7 @@ containers; no CI pipeline is planned.
 
 **Step 5 — Logging and error handling**
 
--   [ ] Add application logging and error-handling conventions (what is
+-   [X] Add application logging and error-handling conventions (what is
     never logged; error pages for 403, 404, 500).
 
 **Step 6 — Documentation**

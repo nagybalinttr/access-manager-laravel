@@ -135,11 +135,15 @@ or Node.js installation is required on the host.
 |------------|----------------------------------------|-----------|
 | `nginx`    | HTTP entry point, proxies to PHP-FPM   | 8080      |
 | `app`      | PHP 8.3 FPM, Laravel, Composer         | –         |
+| `scheduler`| Laravel scheduler (`schedule:work`)    | –         |
 | `database` | PostgreSQL 17 (`postgres_data` volume) | 5432      |
 | `node`     | Vite dev server (`npm run dev`)        | 5173      |
 
 The Laravel application lives in `src/`, which is mounted into the
-`app`, `nginx`, and `node` containers.
+`app`, `scheduler`, `nginx`, and `node` containers. `app` and
+`scheduler` use the same image, built from `docker/php/Dockerfile`; PHP
+settings are in `docker/php/app.ini`. After a change in `docker/php/`,
+rebuild them: `docker compose up -d --build app scheduler`.
 
 ### Prerequisites
 
@@ -189,6 +193,7 @@ automatically. Open <http://localhost:8080>.
 | Security audit (npm)       | `docker compose exec node npm audit`                |
 | Production asset build     | `docker compose exec node npm run build`            |
 | Reset the database         | `docker compose exec app php artisan migrate:fresh` |
+| List scheduled tasks       | `docker compose exec app php artisan schedule:list` |
 | Read sent emails (log mailer) | `docker compose exec app tail -n 80 storage/logs/laravel.log` |
 
 Use `exec` for running containers. If the `node` container is not

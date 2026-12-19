@@ -43,6 +43,27 @@ Symfony 7.4.27, Laravel 13.48, Guzzle 8.8.1; Vite 8.4.4, TypeScript 7.1,
 Inertia 3.12). Both audits are now clean. Update strategy: manual, see
 the README ("Dependency updates").
 
+## Logging and error handling
+
+Reviewed in Phase 7, Step 5; rules in [modules.md](modules.md)
+("Logging and errors").
+
+-   **Stack traces** included argument values, so a failed save of a
+    secret could write the beginning of its password into the log (for
+    example with a missing `APP_KEY`). Fixed: `zend.exception_ignore_args`
+    in the `app` image.
+-   **Error pages:** 403, 404, 500, and 503 are shown as an Inertia page
+    without technical details when `APP_DEBUG` is off (D20).
+-   **Security events:** logins, failed logins, lockouts, logouts,
+    registrations, password changes, and resets are stored for 90 days
+    (D19), without credentials or typed email addresses.
+-   **Development only:** `MAIL_MAILER=log` writes password reset links
+    into `storage/logs/laravel.log`; whoever can read the log can reset
+    any password. The IP address of security events is the Docker
+    network gateway locally; behind a reverse proxy, `TrustProxies` would
+    be needed. Neither matters as long as the application does not run
+    in production.
+
 ## Reviewed without findings
 
 -   **Authorization:** every route with a record uses `can`; lists are

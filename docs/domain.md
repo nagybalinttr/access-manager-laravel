@@ -25,7 +25,7 @@ unnecessarily complex.
 
 | Module         | Responsibility                                                                   | Legacy source                                   |
 |----------------|----------------------------------------------------------------------------------|-------------------------------------------------|
-| **Identity**   | Registration, login, logout, inactivity logout, profile editing, password change | `login`, `logout`, `registration`, `profile`    |
+| **Identity**   | Registration, login, logout, inactivity logout, profile editing, password change, security events | `login`, `logout`, `registration`, `profile`    |
 | **Categories** | The user's categories: create, edit, delete, list, search                        | `categories`, `search`                          |
 | **Secrets**    | The user's secrets: create, edit, delete, list, search, encrypted storage, generator | `password`, `assets/js/passwordgenerator.js`    |
 
@@ -61,6 +61,8 @@ Not planned as separate modules:
 | D16 | The secrets list supports title search (as D14) and a category filter: all, one category, or **without category** (`?category=none`). | Only `title` is stored in plain text, so only the title can be searched. Secrets without a category (D1) must stay findable. |
 | D17 | A password change or reset **logs out the user's other sessions**; the session that changed the password stays logged in. | Changing the password must lock out anyone who has taken over a session. Laravel's `AuthenticateSession` middleware compares the password hash stored in each session. |
 | D18 | Login, registration, forgot password, reset password, and password change allow **5 attempts per minute** (login: per email and IP; password change: per user; the others: per IP). The sixth attempt gets a validation error on the form, not an error page. | Slows down password guessing and form abuse. Fortify limits only login by default; the other forms use the `identity-forms` limiter in `IdentityServiceProvider`. |
+| D19 | **Security events** are stored in the `security_events` table: login, failed login, login blocked by the rate limit (`lockout`), logout, registration, password change, password reset — with the user, IP address, user agent, and time. A failed login with an unknown email is stored with `user_id = NULL`. Never stored: passwords, tokens, session ids, the typed email. Events are kept for **90 days**, pruned daily by the `scheduler` container. They are not shown to users yet. | A database table can be queried ("the last logins of a user", "failed logins per IP"), tested like other data, and shown to the user later. The typed email is not stored because users sometimes type their password into the email field. |
+| D20 | With `APP_DEBUG=false`, errors 403, 404, 500, and 503 are shown as an **Inertia page** (`Error`) in the application layout, without technical details. With `APP_DEBUG=true` Laravel's detailed error page is kept. | Laravel's HTML error pages open in a modal during Inertia navigation and do not fit the application; the detailed page is needed for debugging. |
 
 ## Data model
 
@@ -83,6 +85,20 @@ Constraints:
 Changes from the legacy schema: `uid` → `user_id` (Laravel convention),
 `slug` removed (routes use the id), foreign key and unique constraint
 added.
+
+### `security_events`
+
+| Column       | Type                    | Rules                                   | Comment                                              |
+|--------------|-------------------------|-----------------------------------------|------------------------------------------------------|
+| `id`         | bigint, PK              | auto increment                          |                                                      |
+| `user_id`    | bigint, FK → `users.id` | nullable, `ON DELETE CASCADE`           | `NULL` for failed logins with an unknown email (D19). |
+| `type`       | varchar(32)             | not null                                | `SecurityEventType` enum: `login`, `login_failed`, `lockout`, `logout`, `registered`, `password_changed`, `password_reset`. |
+| `ip_address` | varchar(45)             | nullable                                | IPv4 or IPv6.                                        |
+| `user_agent` | varchar(512)            | nullable                                | Cut to 512 characters.                               |
+| `created_at` | timestamp               | not null, default `now()`               | No `updated_at`: events are never changed.           |
+
+Indexes: `(user_id, created_at)` for the events of one user;
+`(created_at)` for pruning events older than 90 days.
 
 ### `secrets`
 
