@@ -8,10 +8,16 @@ use App\Modules\Identity\Fortify\PasswordResetLinkResponse;
 use App\Modules\Identity\Fortify\ResetUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserPassword;
 use App\Modules\Identity\Fortify\UpdateUserProfileInformation;
+use App\Modules\Identity\Listeners\RecordSecurityEvents;
+use App\Modules\Identity\Models\SecurityEvent;
 use Closure;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Console\PruneCommand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -59,6 +65,14 @@ class IdentityServiceProvider extends ServiceProvider
         Password::defaults(fn () => Password::min(12));
 
         $this->configureRateLimiting();
+
+        // D19: security events of the accounts, kept for 90 days.
+        Event::subscribe(RecordSecurityEvents::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            // model:prune only looks in app/Models by default: name the model.
+            $schedule->command(PruneCommand::class, ['--model' => [SecurityEvent::class]])->daily();
+        });
     }
 
     /**
@@ -69,7 +83,13 @@ class IdentityServiceProvider extends ServiceProvider
     {
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by(app(LoginRateLimiter::class)->throttleKeyFor($request))
-            ->response($this->tooManyAttempts('email')));
+            ->response(function (Request $request, array $headers) {
+                // Fortify fires Lockout only with its own throttling, which
+                // a named limiter replaces: fire it here (D19).
+                event(new Lockout($request));
+
+                return $this->tooManyAttempts('email')($request, $headers);
+            }));
 
         // Added to every Fortify route in config/fortify.php; only the forms
         // listed here are limited.
