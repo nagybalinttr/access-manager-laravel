@@ -3,39 +3,6 @@
 use App\Modules\LegacyImport\Encryption\LegacyDecrypter;
 use App\Modules\LegacyImport\Exceptions\LegacyDataException;
 
-/**
- * Encrypts like the legacy Crypt_Helper::Crypt(): mcrypt RIJNDAEL_128,
- * CBC, 32-byte key, zero padding, base64(iv . ciphertext).
- */
-function legacyEncrypt(string $plaintext, string $key): string
-{
-    $iv = random_bytes(16);
-    $padded = str_pad($plaintext, (int) ceil(strlen($plaintext) / 16) * 16, "\0");
-
-    return base64_encode($iv.openssl_encrypt($padded, 'aes-256-cbc', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv));
-}
-
-/**
- * Stores fields like the legacy models/password.php: htmlentities() on
- * every text, values in reverse order, two encrypted JSON arrays.
- *
- * @param  list<array{name: string, type: string, value: string}>  $fields
- * @return array{string, string}
- */
-function legacyFields(array $fields, string $key): array
-{
-    $names = array_map(fn (array $field) => htmlentities($field['name'], ENT_QUOTES), $fields);
-    $values = array_map(fn (array $field) => [
-        'type' => htmlentities($field['type'], ENT_QUOTES),
-        'value' => htmlentities($field['value'], ENT_QUOTES),
-    ], $fields);
-
-    return [
-        legacyEncrypt((string) json_encode($names), $key),
-        legacyEncrypt((string) json_encode(array_reverse($values)), $key),
-    ];
-}
-
 beforeEach(function () {
     $this->key = random_bytes(32);
     $this->decrypter = new LegacyDecrypter($this->key);
