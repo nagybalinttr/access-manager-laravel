@@ -83,7 +83,7 @@ it('gives every user a random password that is not a known value', function () {
 });
 
 it('imports nothing from a plan with errors', function () {
-    expect(fn () => app(ImportLegacyData::class)->handle(importPlan(['passwords #5: no password field.'])))
+    expect(fn () => app(ImportLegacyData::class)->handle(importPlan(['passwords #5: password longer than 255 characters.'])))
         ->toThrow(LegacyDataException::class, 'The import plan has errors');
 
     expect(User::count())->toBe(0);

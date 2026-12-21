@@ -121,7 +121,7 @@ class ImportLegacyDataCommand extends Command
         ]);
 
         if ($plan->warnings !== []) {
-            $this->components->warn(count($plan->warnings).' warning(s): these rows are left out.');
+            $this->components->warn(count($plan->warnings).' warning(s): rows left out or imported with a change.');
             $this->lines($plan->warnings);
         }
 

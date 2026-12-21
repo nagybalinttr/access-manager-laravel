@@ -2,6 +2,9 @@
 # Legacy database dump for the data import (Phase 6): real user data
 /legacy/
 
+# Database backups (pg_dump): real user data, never committed
+/backups/
+
 # Environment files
 .env
 .env.*

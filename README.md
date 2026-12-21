@@ -264,7 +264,8 @@ gitignored), and delete it afterwards.
 5.  Check the data without writing anything:
     `docker compose exec app php artisan legacy:import --dry-run`.
     Errors stop the import; warnings are rows left out (categories and
-    secrets without an existing owner). A user without an email address
+    secrets without an existing owner) or secrets imported with an empty
+    password (no password field; everything is in the notes). A user without an email address
     gets one with `--email=username:address` (repeatable).
 6.  Import, with the same options:
     `docker compose exec app php artisan legacy:import --email=…`.

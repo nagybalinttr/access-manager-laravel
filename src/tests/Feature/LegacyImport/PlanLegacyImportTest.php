@@ -120,10 +120,23 @@ it('rejects two categories with the same name for one user', function () {
     expect($plan->errors)->toBe(['categories #11: has the same name as categories #10 of the same user.']);
 });
 
+it('imports a secret without a password field with an empty password and a warning', function () {
+    $secret = legacySecret(100, 10, 'Insurance');
+    [$secret['fields'], $secret['value']] = legacyFields([
+        ['name' => 'Kotvenyszam', 'type' => 'text', 'value' => '12345'],
+    ], $this->key);
+
+    $plan = planImport([legacyUser(1, 'sirius', 'sirius@example.com')], [['id' => 10, 'uid' => 1, 'name' => 'FTP']], [$secret]);
+
+    expect($plan->errors)->toBe([])
+        ->and($plan->warnings)->toBe(['passwords #100: no password field; imported with an empty password, every field is in the notes.'])
+        ->and($plan->secrets[0])->toMatchArray(['password' => '', 'username' => null, 'notes' => 'Kotvenyszam: 12345']);
+});
+
 it('reports secrets that cannot be converted by their legacy id only', function () {
-    $noPassword = legacySecret(100, 10, 'No password');
-    [$noPassword['fields'], $noPassword['value']] = legacyFields([
-        ['name' => 'username', 'type' => 'text', 'value' => 'very-private-value'],
+    $tooLong = legacySecret(100, 10, 'Too long');
+    [$tooLong['fields'], $tooLong['value']] = legacyFields([
+        ['name' => 'password', 'type' => 'password', 'value' => 'very-private-value'.str_repeat('x', 300)],
     ], $this->key);
 
     $wrongKey = legacySecret(101, 10, 'Wrong key');
@@ -131,10 +144,10 @@ it('reports secrets that cannot be converted by their legacy id only', function 
         ['name' => 'password', 'type' => 'password', 'value' => 'very-private-value'],
     ], random_bytes(32));
 
-    $plan = planImport([legacyUser(1, 'sirius', 'sirius@example.com')], [['id' => 10, 'uid' => 1, 'name' => 'FTP']], [$noPassword, $wrongKey]);
+    $plan = planImport([legacyUser(1, 'sirius', 'sirius@example.com')], [['id' => 10, 'uid' => 1, 'name' => 'FTP']], [$tooLong, $wrongKey]);
 
     expect($plan->errors)->toBe([
-        'passwords #100: no password field.',
+        'passwords #100: password longer than 255 characters.',
         'passwords #101: The decrypted value is not valid JSON: wrong LEGACY_SECRET_KEY or damaged data.',
     ])
         ->and($plan->secrets)->toBe([]);

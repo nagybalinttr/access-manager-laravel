@@ -64,9 +64,38 @@ it('keeps a second password field in the notes', function () {
         ->and($mapped['notes'])->toBe('recovery password: second');
 });
 
-it('rejects a secret without a password', function () {
-    (new SecretFieldsMapper)->map([field('username', 'admin')], 'note');
-})->throws(LegacyDataException::class, 'no password field.');
+it('takes the password from a field named like a password when none has the password type', function (string $name) {
+    $mapped = (new SecretFieldsMapper)->map([
+        field('un', 'admin'),
+        field($name, 'p4ss'),
+        field('url', 'example.com'),
+    ], '');
+
+    expect($mapped)->toBe(['username' => 'admin', 'password' => 'p4ss', 'notes' => 'url: example.com']);
+})->with(['jelszó', 'Jelszo', 'password', 'pw', 'PWD', 'Pin']);
+
+it('prefers a field of the password type to a field named like a password', function () {
+    $mapped = (new SecretFieldsMapper)->map([
+        field('jelszó', 'old'),
+        field('new', 'p4ss', 'password'),
+    ], '');
+
+    expect($mapped['password'])->toBe('p4ss')
+        ->and($mapped['notes'])->toBe('jelszó: old');
+});
+
+it('does not take fields that only contain a password-like word as the password', function () {
+    $mapped = (new SecretFieldsMapper)->map([
+        field('pinterest', 'me'),
+        field('Kotvenyszam', '12345'),
+    ], 'note');
+
+    expect($mapped)->toBe([
+        'username' => null,
+        'password' => null,
+        'notes' => "pinterest: me\nKotvenyszam: 12345\n\nnote",
+    ]);
+});
 
 it('rejects values over the limits of the secret form instead of cutting them', function (array $fields, string $comment, string $message) {
     expect(fn () => (new SecretFieldsMapper)->map($fields, $comment))

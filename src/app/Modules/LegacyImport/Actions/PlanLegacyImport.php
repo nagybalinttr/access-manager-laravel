@@ -185,12 +185,16 @@ class PlanLegacyImport
                 continue;
             }
 
+            if ($mapped['password'] === null) {
+                $this->warnings[] = "{$label}: no password field; imported with an empty password, every field is in the notes.";
+            }
+
             $secrets[] = new PlannedSecret(
                 legacyId: $row['id'],
                 legacyCategoryId: $row['cid'],
                 title: $title,
                 username: $mapped['username'],
-                password: $mapped['password'],
+                password: $mapped['password'] ?? '',
                 notes: $mapped['notes'],
             );
         }

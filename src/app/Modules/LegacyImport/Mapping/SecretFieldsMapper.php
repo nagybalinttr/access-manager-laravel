@@ -8,7 +8,9 @@ use App\Modules\LegacyImport\Exceptions\LegacyDataException;
  * Maps the free-form fields of a legacy secret to the fixed fields of the
  * new one (D3):
  *
- * - password: the first non-empty field of type "password";
+ * - password: the first non-empty field of type "password", else the
+ *   first one named like a password ("jelszó", "pw", "PIN", ...); null
+ *   when there is none;
  * - username: the first other non-empty field whose name looks like a
  *   user name, else like an email address;
  * - notes: every other non-empty field as "Name: value", then the
@@ -25,23 +27,22 @@ class SecretFieldsMapper
 
     public const MAX_NOTES = 5000;
 
-    private const USERNAME_NAMES = '/user|felhaszn|login|bejelentkez|account|fi[oó]k/iu';
+    private const PASSWORD_NAMES = '/jelsz|passw|^\s*(pw|pwd|pass|pin)\s*$/iu';
+
+    private const USERNAME_NAMES = '/user|felhaszn|login|bejelentkez|account|fi[oó]k|^\s*un\s*$/iu';
 
     private const EMAIL_NAMES = '/e-?mail/iu';
 
     /**
      * @param  list<array{name: string, type: string, value: string}>  $fields
-     * @return array{username: ?string, password: string, notes: ?string}
+     * @return array{username: ?string, password: ?string, notes: ?string}
      */
     public function map(array $fields, string $comment): array
     {
         $fields = array_values(array_filter($fields, fn (array $field) => trim($field['value']) !== ''));
 
-        $password = $this->take($fields, fn (array $field) => strtolower(trim($field['type'])) === 'password');
-
-        if ($password === null) {
-            throw new LegacyDataException('no password field.');
-        }
+        $password = $this->take($fields, fn (array $field) => strtolower(trim($field['type'])) === 'password')
+            ?? $this->take($fields, fn (array $field) => preg_match(self::PASSWORD_NAMES, $field['name']) === 1);
 
         $username = $this->take($fields, fn (array $field) => preg_match(self::USERNAME_NAMES, $field['name']) === 1)
             ?? $this->take($fields, fn (array $field) => preg_match(self::EMAIL_NAMES, $field['name']) === 1);

@@ -281,9 +281,12 @@ application into the new one (D21; D9 replaced on 2026-12-21).
 
 **Step 6 — Importing the real data**
 
--   [ ] Dump the legacy database, run the dry run, and import.
+-   [X] Dump the legacy database, run the dry run, and import
+    (2026-12-21: 5 users, 53 categories, 125 secrets; 3 categories and
+    1 secret of a deleted user left out; 5 secrets without a password
+    field imported with an empty password).
 -   [ ] Every imported user sets a new password.
--   [ ] Delete the dump, the legacy key, and the `legacy-db` container.
+-   [X] Delete the dump, the legacy key, and the `legacy-db` container.
 
 ### Deliverables
 
