@@ -2,6 +2,7 @@
 
 use App\Modules\Categories\CategoriesServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\LegacyImport\LegacyImportServiceProvider;
 use App\Modules\Secrets\SecretsServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -10,4 +11,5 @@ return [
     IdentityServiceProvider::class,
     CategoriesServiceProvider::class,
     SecretsServiceProvider::class,
+    LegacyImportServiceProvider::class,
 ];

@@ -18,6 +18,7 @@ const MODULES = [
     'Identity' => [],
     'Categories' => ['Identity'],
     'Secrets' => ['Categories', 'Identity'],
+    'LegacyImport' => ['Categories', 'Identity', 'Secrets'],
 ];
 
 foreach (MODULES as $module => $allowed) {
