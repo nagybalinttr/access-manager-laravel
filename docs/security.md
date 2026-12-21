@@ -67,7 +67,10 @@ For a change that adds a route, a model, or a field:
 
 ## Known limitations
 
-Accepted for now; the related findings are below.
+Accepted for now; the related findings are below. The app is public
+since 2026-12-21 (`<app-host>`); the owner reviewed these
+before it went public and accepted them as they are, in particular open
+registration, the 8-character minimum and no second factor.
 
 -   **Not zero-knowledge:** the server encrypts secrets with one key,
     `SECRETS_KEY`, for every user. Whoever has the server configuration
@@ -92,10 +95,15 @@ Accepted for now; the related findings are below.
     delete it, and remove `LEGACY_SECRET_KEY`, after the import.
 -   **Rate limits** are per IP for registration and password reset;
     users behind the same IP share the limit.
--   **Not prepared for production:** development settings (L2, L3),
-    mail written to the log, no `TrustProxies`, no security headers on
-    static files, no backups. The application is not planned to run in
-    production; Phase 8 lists these tasks.
+-   **Production (2026-12-21):** the production images and settings fix
+    L2 and L3, mail goes through Brevo, the client IP is taken from the
+    trusted proxies, static files get the security headers
+    (`docs/deployment-plan.md`). Still open: automated backups and
+    monitoring (Phase 8).
+-   **No proxy in front:** the app is reached directly through the
+    router and the Synology reverse proxy (port <public-port>, DNS only); there is
+    no Cloudflare WAF or DDoS protection, only the app's own rate limits.
+    The home IP is public in DNS.
 
 ## Phase 7 security review
 
@@ -121,8 +129,8 @@ Documented only; revisited later.
 | #  | Finding | Note |
 |----|---------|------|
 | L1 | **User enumeration:** the password reset form and registration reveal whether an email is registered. | Partly fixed: the forgot password form gives the same answer for every email (`PasswordResetLinkResponse`). Registration and email change still reveal it ("The email has already been taken."); accepted, slowed down by the rate limit (D18). Revisit together with L6: hiding it requires email verification. Login does not reveal it (generic message, same response time). |
-| L2 | **Version disclosure:** responses contain `Server: nginx/<version>` and `X-Powered-By: PHP/<version>`. | Production configuration (Phase 8). |
-| L3 | **Production settings:** `APP_DEBUG=true` and no `SESSION_SECURE_COOKIE` in the development configuration. | Production configuration (Phase 8). |
+| L2 | **Version disclosure:** responses contain `Server: nginx/<version>` and `X-Powered-By: PHP/<version>`. | Fixed in production: `server_tokens off`, `expose_php = Off`, `fastcgi_hide_header X-Powered-By` (`docker/prod/`). Development unchanged. |
+| L3 | **Production settings:** `APP_DEBUG=true` and no `SESSION_SECURE_COOKIE` in the development configuration. | Fixed in production: `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true` (`deploy/nas/.env.example`). |
 | L4 | **Encryption key:** losing it makes every secret unreadable; after a key change there was no command to re-encrypt the secrets; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Partly fixed: secrets have their own key, `SECRETS_KEY`, separate from `APP_KEY`; `secrets:reencrypt` moves them to a new key (D5). One key for every user remains; backups in Phase 8. |
 | L5 | **Clipboard:** a copied password stays in the clipboard. | Optional: clear it after a timeout. |
 | L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |

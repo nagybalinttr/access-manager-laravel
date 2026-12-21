@@ -44,29 +44,22 @@ creates the SMTP account and enters its password.
 -   [ ] Commit the current changes.
 -   [x] **Decide: public, or reachable only over VPN** (Tailscale or
     Synology VPN). Decided 2026-12-21: **public**.
--   [ ] Because it is public: review the "Known limitations" of
-    `security.md` first (8-character passwords, no 2FA, rate limits).
+-   [x] Because it is public: review the "Known limitations" of
+    `security.md` first. Decided 2026-12-21: keep open registration,
+    the 8-character minimum, and no 2FA (accepted in `security.md`).
 -   [x] **Choose an SMTP relay** (port 25 is usually blocked from the
     NAS). Decided 2026-12-21: **Brevo**; DNS (SPF/DKIM/DMARC) at
     Cloudflare.
     Done 2026-12-21: account, sender domain, SMTP key (kept by the owner,
     goes only into the NAS `.env` as `MAIL_PASSWORD`), DNS records.
 -   [x] **Ingress:** decided 2026-12-21: router port forward + Synology
-    reverse proxy (not Cloudflare Tunnel). Today every record is
-    **DNS only** and the router forwards **<public-port>** to the DSM proxy (the
-    legacy site is at `https://<app-host>:<public-port>/`, Let's
-    Encrypt certificate valid until 2027-01-06; ports 80/443 did not
-    answer from the LAN, so check that the renewal works). Cloudflare
-    cannot proxy port <public-port>, so on switch-over day (step 4), in this
-    order: SSL mode **Full (strict)** (affects only proxied records);
-    an **Origin Rule** for `<app-host>` rewriting the
-    destination port to <public-port>; the `access` record → **Proxied**. The
-    URL becomes `https://<app-host>` (no port). Optional:
-    a Cloudflare Origin Certificate on the DSM proxy entry instead of
-    Let's Encrypt. Not now: limiting <public-port> to Cloudflare IPs (the other,
-    DNS-only sites also use it). The app trusts the proxies and takes
-    the client IP from them (rate limits, security events). Without it "Forgot your password?" does not work, and the
-    imported users need it to set their passwords.
+    reverse proxy, **DNS only, no Cloudflare proxy**: the app is at
+    `https://<app-host>:<public-port>` (the router forwards <public-port> to
+    the DSM proxy, as for the other sites; Let's Encrypt certificate on
+    the DSM, valid until 2027-01-06). A Cloudflare proxy (Full (strict),
+    an Origin Rule to <public-port>) was considered and dropped by the owner: the
+    port in the URL is accepted. The app takes the client IP from the
+    Synology proxy's `X-Forwarded-For` (trusted: the Docker network).
 
 ## 1. Production image (ROADMAP Phase 8)
 
@@ -126,9 +119,9 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
 
 ## 3. First deployment
 
--   [ ] On the Mac: `docker buildx build --platform linux/amd64`,
+-   [x] On the Mac: `docker buildx build --platform linux/amd64`,
     `docker save`, `scp` to the NAS; on the NAS `sudo docker load`.
--   [ ] Data:
+-   [x] Data:
     1.  stop changing data in the dev app;
     2.  a fresh `pg_dump` of the dev DB (the one in `backups/` is out of
         date);
@@ -136,30 +129,46 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
     4.  `sudo docker compose up -d database`, restore the dump;
     5.  check: counts of users, categories and secrets; decrypt one
         secret.
--   [ ] `sudo docker compose up -d` (`migrate --force` should find
+-   [x] `sudo docker compose up -d` (`migrate --force` should find
     nothing to do).
--   [ ] Test before the reverse proxy, through an SSH tunnel:
+-   [x] ~~Test before the reverse proxy, through an SSH tunnel~~: DSM
+    does not allow SSH port forwarding (`administratively prohibited`);
+    tested on the NAS with curl instead, then live after the switch.
+    Done 2026-12-21: version 1.0.0 loaded, dev dump restored (2 users,
+    46 categories, 117 secrets, all decrypted), `/up` 200, port only on
+    127.0.0.1. Was:
     `ssh -L 8090:127.0.0.1:8090 nas`, then `http://localhost:8090`
     (browsers treat localhost as secure, so secure cookies work).
 
 ## 4. Making it reachable
 
--   [ ] Synology reverse proxy: `<app-host>` →
+-   [x] Synology reverse proxy: `<app-host>` →
     `localhost:8090` (no temporary host name, decided 2026-12-21: the
     SSH tunnel test above replaces it), with `X-Forwarded-Proto: https`;
     the Cloudflare Origin Certificate. The legacy site stops being
     reachable at this moment, so its final backup comes first (step 5).
--   [ ] Test over HTTPS: login, logout, timer; categories, create, edit
+-   [x] Test over HTTPS (2026-12-21, on `:<public-port>`, Let's Encrypt): static
+    files, headers, no version disclosure; the owner reset their password
+    (email through Brevo arrived after authorizing the NAS IP in Brevo's
+    "authorized IPs"; with a dynamic IP that review would block mail
+    again), logged in, secrets present. Planned: login, logout, timer; categories, create, edit
     and delete a secret; **the password reset email arrives**; headers
     (`no-store`, secure cookie).
--   [ ] Existing users set their passwords with "Forgot your password?";
-    then tick the last item of ROADMAP Phase 6.
+-   [ ] Existing users set their passwords with "Forgot your password?"
+    (the owner: done 2026-12-21; the other user: open); then tick the
+    last item of ROADMAP Phase 6.
+-   [ ] Check that the app sees the client IP (security events).
+-   [ ] Check that the DSM renews the Let's Encrypt certificate before
+    2027-01-06 (HTTP-01 needs port 80 reachable from the internet;
+    from the LAN neither 80 nor 443 answered).
 
 ## 5. Switch-over and legacy removal
 
--   [ ] Before the switch in step 4: a **final backup** of the legacy
-    MariaDB `access` database, kept in a safe place; then stop the
-    legacy access site.
+-   [x] A **final backup** of the legacy MariaDB `access` database:
+    `/volume1/docker/access-manager/backups/legacy-access-final-2026-12-21.sql`
+    (3 tables; as sensitive as plain text: the legacy key is public).
+    Made after the switch (the owner switched the DSM proxy first); the
+    database was untouched. Then stop the legacy access site.
 -   [ ] After 1–2 weeks, remove the access site from `nasWebServer`
     (nginx config, `sites/access`, and the database service if nothing
     else needs it). Needs the owner's explicit approval.

@@ -5,8 +5,9 @@
  * (read by Laravel's TrustProxies middleware; the headers are chosen in
  * bootstrap/app.php).
  *
- * In production a request passes Cloudflare, then the Synology reverse
- * proxy, then the nginx container (docs/deployment-plan.md). Laravel walks
+ * In production a request passes the Synology reverse proxy, then the
+ * nginx container (docs/deployment-plan.md; no Cloudflare proxy, but its
+ * ranges are kept in case it is put behind Cloudflare). Laravel walks
  * X-Forwarded-For from the right and skips the trusted addresses, so the
  * client IP (used by the login rate limit and the security event log) is
  * the first address that is not one of these:

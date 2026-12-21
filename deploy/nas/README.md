@@ -15,13 +15,15 @@ progress are in [`docs/deployment-plan.md`](../../docs/deployment-plan.md).
 ## How a request reaches the app
 
 ```text
-browser ─HTTPS─> Cloudflare ─HTTPS :<public-port>─> Synology reverse proxy
+browser ─HTTPS :<public-port>─> router ─> Synology reverse proxy (Let's Encrypt)
         ─HTTP─> 127.0.0.1:8090 (web: nginx) ─FastCGI─> app (PHP-FPM)
 ```
 
-The app trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers of
-the Docker network and of Cloudflare only (`src/config/trustedproxy.php`),
-so it sees the client IP and HTTPS. The stack's network range is fixed
+The URL is `https://<app-host>:<public-port>` (DNS only, no
+Cloudflare proxy). The app trusts the `X-Forwarded-For` and
+`X-Forwarded-Proto` headers of the Docker network only (and of
+Cloudflare's ranges, in case it is ever put behind Cloudflare;
+`src/config/trustedproxy.php`), so it sees the client IP and HTTPS. The stack's network range is fixed
 (`DOCKER_SUBNET`) inside the trusted `172.16.0.0/12`.
 
 ## Building a version
