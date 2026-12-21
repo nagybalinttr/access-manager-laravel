@@ -26,6 +26,8 @@ app/Modules/Categories/
 ├── routes.php                      the module's routes, inside the `web` middleware group
 ├── Actions/                        one use case per class
 ├── Controllers/                    HTTP layer
+├── Console/                        Artisan commands (e.g. Secrets/ReencryptSecretsCommand); call an Action
+├── Encryption/                     encrypters and casts (e.g. Secrets/SecretsEncrypter)
 ├── Enums/                          PHP enums (e.g. Identity/SecurityEventType)
 ├── Listeners/                      event listeners and subscribers (e.g. Identity/RecordSecurityEvents)
 ├── Middleware/                     HTTP middleware owned by the module (e.g. Identity/IgnoreRememberMe)
@@ -218,8 +220,12 @@ fails if an unexpected field appears.
 
 ### Encrypted and sensitive fields
 
--   Sensitive columns use Laravel's `encrypted` cast (D5) and are listed
-    in `#[Hidden]` on the model, so `toArray()` / `toJson()` never
+-   Sensitive columns are encrypted with their own key (D5): the
+    `EncryptedWithSecretsKey` cast uses `SecretsEncrypter`, built from
+    `config/secrets.php` (`SECRETS_KEY`, `SECRETS_PREVIOUS_KEYS`). Not
+    Laravel's `encrypted` cast, which uses `APP_KEY`; and not
+    `Model::encryptUsing()`, which would change the key of every model.
+    The columns are also listed in `#[Hidden]` on the model, so `toArray()` / `toJson()` never
     contain them by accident. An Action that needs them reads them
     explicitly (`$secret->password`), which decrypts the value.
 -   A decrypted secret password is sent to the browser **only** by the

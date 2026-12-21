@@ -15,7 +15,7 @@ Every requirement is enforced in code and covered by automated tests
 | Authorization | A user sees and changes only their own categories and secrets. | Policies + `can` on routes; `whereBelongsTo` in lists; owner from `auth()` only | `Categories/*`, `Secrets/*` ("forbids … of another user", "lists only …", "ignores an owner sent in the request") |
 | Ownership in the database | A secret's category belongs to the same user. | Scoped `Rule::exists`; composite foreign key (M5) | `Secrets/CreateSecretTest`, `UpdateSecretTest`, `SecretModelTest` |
 | Mass assignment | `user_id` and `category_id` cannot be set from the request. | `#[Fillable]` | `Secrets/SecretModelTest`, `CreateSecretTest` |
-| Encryption at rest | Username, password, and notes of a secret are encrypted (D5) and never serialized. | `encrypted` casts, `#[Hidden]` | `Secrets/SecretModelTest` |
+| Encryption at rest | Username, password, and notes of a secret are encrypted with `SECRETS_KEY`, not `APP_KEY` (D5), and never serialized; the key can be changed (`secrets:reencrypt`). | `EncryptedWithSecretsKey` cast, `#[Hidden]` | `Secrets/SecretModelTest`, `SecretsKeyTest` |
 | Secrets in the browser | Password and notes only on the secret's own pages (D15); not cached, history encrypted and cleared on logout. | Explicit props; `no-store`, `inertia.encrypt`; `LogoutResponse` | `Secrets/ListSecretsTest`, `SecretBrowserStorageTest` |
 | Passwords | At least 12 characters, at most 72 bytes; bcrypt (D6). | `Password::defaults()`, `PasswordValidationRules` | `Identity/PasswordRulesTest` |
 | Sessions | Logout after 15 minutes of inactivity; no "Remember me" (D7). | `SESSION_LIFETIME`, `IgnoreRememberMe` | `Identity/InactivityLogoutTest`, `RememberMeTest` |
@@ -65,10 +65,11 @@ For a change that adds a route, a model, or a field:
 
 Accepted for now; the related findings are below.
 
--   **Not zero-knowledge:** the server encrypts secrets with `APP_KEY`.
-    Whoever has the server and the database can read every secret;
-    losing `APP_KEY` makes every secret unreadable; there is no command
-    to re-encrypt secrets after a key change (L4).
+-   **Not zero-knowledge:** the server encrypts secrets with one key,
+    `SECRETS_KEY`, for every user. Whoever has the server configuration
+    and the database can read every secret; losing the key makes every
+    secret unreadable (L4). User-specific keys (envelope encryption) are
+    a possible future change (ROADMAP).
 -   **No two-factor authentication or passkeys** (D12).
 -   **No email verification:** an email address can be registered by
     someone else; registration reveals whether an email is registered
@@ -112,7 +113,7 @@ Documented only; revisited later.
 | L1 | **User enumeration:** the password reset form and registration reveal whether an email is registered. | Partly fixed: the forgot password form gives the same answer for every email (`PasswordResetLinkResponse`). Registration and email change still reveal it ("The email has already been taken."); accepted, slowed down by the rate limit (D18). Revisit together with L6: hiding it requires email verification. Login does not reveal it (generic message, same response time). |
 | L2 | **Version disclosure:** responses contain `Server: nginx/<version>` and `X-Powered-By: PHP/<version>`. | Production configuration (Phase 8). |
 | L3 | **Production settings:** `APP_DEBUG=true` and no `SESSION_SECURE_COOKIE` in the development configuration. | Production configuration (Phase 8). |
-| L4 | **`APP_KEY`:** losing it makes every secret unreadable; after a key change, `APP_PREVIOUS_KEYS` keeps old secrets readable, but there is no command to re-encrypt them; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Known limitation; backups in Phase 8. |
+| L4 | **Encryption key:** losing it makes every secret unreadable; after a key change there was no command to re-encrypt the secrets; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Partly fixed: secrets have their own key, `SECRETS_KEY`, separate from `APP_KEY`; `secrets:reencrypt` moves them to a new key (D5). One key for every user remains; backups in Phase 8. |
 | L5 | **Clipboard:** a copied password stays in the clipboard. | Optional: clear it after a timeout. |
 | L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |
 | L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Optional: a client-side inactivity timer that calls `router.clearHistory()` after 15 minutes. |

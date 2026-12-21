@@ -28,6 +28,9 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Test-only key; the development key is in .env. -->
+        <env name="SECRETS_KEY" value="base64:pixDbhcexUhwIYbdNBUgAuonAl+nBpXx+occ4tFQzlQ="/>
+        <env name="SECRETS_PREVIOUS_KEYS" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

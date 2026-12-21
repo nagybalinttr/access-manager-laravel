@@ -165,6 +165,12 @@ docker compose up -d --build
 # 4. Install PHP dependencies and prepare the application
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
+
+# 5. Encryption key of the secrets: put the printed value into
+#    SECRETS_KEY in src/.env
+docker compose exec app php artisan key:generate --show
+
+# 6. Create the tables
 docker compose exec app php artisan migrate
 ```
 

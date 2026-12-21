@@ -357,6 +357,24 @@ A feature is considered complete when:
 1.  Phase 7, Step 1: security review.
 2.  Phase 7, Step 2: decide the open questions found in the review.
 
+## Future options
+
+Considered, not planned yet.
+
+-   **User-specific encryption keys (envelope encryption).** Each user
+    gets a random data key (DEK) that encrypts their secrets; the DEK is
+    stored encrypted with a key derived from the login password
+    (Argon2id, per-user salt). A stolen database and server configuration
+    would then not be enough to read the secrets. Open questions:
+    -   password reset: without the old password the DEK is lost; options
+        are deleting the secrets, a recovery code shown once at
+        registration, or both;
+    -   where the DEK is kept during the session: the sessions are in the
+        database, so the DEK would be encrypted with a per-session key
+        kept only in an HttpOnly cookie;
+    -   changes: Fortify login pipeline, registration, password change
+        and reset, the `EncryptedWithSecretsKey` cast, tests.
+
 ## Notes
 
 This roadmap is a living document. Update task status and scope as the

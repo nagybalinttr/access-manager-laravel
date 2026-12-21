@@ -4,6 +4,7 @@ namespace App\Modules\Secrets\Models;
 
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
+use App\Modules\Secrets\Encryption\EncryptedWithSecretsKey;
 use App\Modules\Secrets\Policies\SecretPolicy;
 use Database\Factories\SecretFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,16 +25,16 @@ class Secret extends Model
     use HasFactory;
 
     /**
-     * Sensitive fields are encrypted with APP_KEY before they are stored (D5).
+     * Sensitive fields are encrypted with SECRETS_KEY before they are stored (D5).
      *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'username' => 'encrypted',
-            'password' => 'encrypted',
-            'notes' => 'encrypted',
+            'username' => EncryptedWithSecretsKey::class,
+            'password' => EncryptedWithSecretsKey::class,
+            'notes' => EncryptedWithSecretsKey::class,
         ];
     }
 

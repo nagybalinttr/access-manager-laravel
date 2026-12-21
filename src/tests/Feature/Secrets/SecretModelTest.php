@@ -2,10 +2,10 @@
 
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
+use App\Modules\Secrets\Encryption\SecretsEncrypter;
 use App\Modules\Secrets\Models\Secret;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
@@ -42,7 +42,7 @@ it('stores the sensitive fields encrypted', function () {
         ->and($row->username)->not->toContain('anna')
         ->and($row->password)->not->toContain('horse')
         ->and($row->notes)->not->toContain('1234')
-        ->and(Crypt::decryptString($row->password))->toBe('correct-horse-battery-staple')
+        ->and(app(SecretsEncrypter::class)->decryptString($row->password))->toBe('correct-horse-battery-staple')
         ->and($secret->fresh()->password)->toBe('correct-horse-battery-staple');
 });
 
