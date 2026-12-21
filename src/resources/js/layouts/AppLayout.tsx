@@ -1,12 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import SessionTimer from '@/components/SessionTimer';
 
 type AppLayoutProps = {
     children: ReactNode;
 };
 
 export default function AppLayout({ children }: AppLayoutProps) {
-    const { appName, auth } = usePage().props;
+    const { appName, auth, sessionLifetime } = usePage().props;
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <nav className="flex items-center gap-6 text-sm text-slate-600">
                         {auth.user ? (
                             <>
+                                {sessionLifetime !== null && <SessionTimer lifetime={sessionLifetime} />}
                                 <Link href="/secrets" className="hover:text-slate-900">
                                     Secrets
                                 </Link>

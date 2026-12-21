@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Secrets\Controllers\CategorySecretsController;
 use App\Modules\Secrets\Controllers\SecretController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +25,17 @@ Route::middleware(['web', 'auth', 'cache.headers:no_store;private', 'inertia.enc
     Route::delete('/secrets/{secret}', [SecretController::class, 'destroy'])
         ->name('secrets.destroy')
         ->can('delete', 'secret');
+});
+
+// JSON for the categories page (D15): the secrets of one category, loaded
+// only when the user opens it. Not cached; not Inertia, so not in the
+// browser history.
+Route::middleware(['web', 'auth', 'cache.headers:no_store;private'])->group(function () {
+    Route::get('/categories/{category}/secrets', [CategorySecretsController::class, 'index'])
+        ->name('categories.secrets')
+        ->can('view', 'category');
+    Route::get('/secret-groups/without-category', [CategorySecretsController::class, 'withoutCategory'])
+        ->name('secrets.without-category');
+    Route::get('/secret-groups/counts', [CategorySecretsController::class, 'counts'])
+        ->name('secrets.counts');
 });

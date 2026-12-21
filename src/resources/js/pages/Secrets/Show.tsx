@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import CopyButton from '@/components/CopyButton';
 
 type SecretsShowProps = {
     secret: {
@@ -96,26 +97,5 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
             <dt className="text-sm font-medium text-slate-500">{label}</dt>
             <dd className="mt-1 flex items-center gap-4">{children}</dd>
         </div>
-    );
-}
-
-function CopyButton({ value }: { value: string }) {
-    const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(value);
-            setState('copied');
-        } catch {
-            setState('failed');
-        }
-
-        setTimeout(() => setState('idle'), 2000);
-    }
-
-    return (
-        <button type="button" onClick={copy} className="text-sm text-slate-600 underline">
-            {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Copy'}
-        </button>
     );
 }

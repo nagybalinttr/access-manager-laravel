@@ -57,10 +57,12 @@ capabilities.
 
 Modules:
 
--   **Identity** --- registration, login, logout, inactivity logout,
+-   **Identity** --- registration, login, logout, inactivity logout
+    (with a countdown in the header and a warning before expiry),
     profile editing, and password change.
 -   **Categories** --- the user's own categories for organising secrets,
-    including search.
+    including search. Opening a category shows its secrets with every
+    field, as in the legacy app.
 -   **Secrets** --- the user's own secrets, stored encrypted, with
     search, category filter, and a password generator.
 

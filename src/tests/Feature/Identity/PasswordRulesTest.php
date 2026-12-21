@@ -20,10 +20,12 @@ function registerWithPassword(string $password): TestResponse
     ]);
 }
 
-it('requires at least 12 characters', function () {
-    registerWithPassword('elevenchars')->assertSessionHasErrors('password');
+it('requires at least 8 characters', function () {
+    registerWithPassword('7-chars')->assertSessionHasErrors([
+        'password' => 'The password field must be at least 8 characters.',
+    ]);
 
-    registerWithPassword('twelve-chars')->assertSessionHasNoErrors();
+    registerWithPassword('8-chars!')->assertSessionHasNoErrors();
 });
 
 it('accepts a password of exactly 72 bytes', function () {
@@ -44,8 +46,8 @@ it('applies the rules to password changes', function () {
 
     $this->actingAs($user)->put(route('user-password.update'), [
         'current_password' => 'password',
-        'password' => 'elevenchars',
-        'password_confirmation' => 'elevenchars',
+        'password' => '7-chars',
+        'password_confirmation' => '7-chars',
     ])->assertSessionHasErrorsIn('updatePassword', 'password');
 });
 

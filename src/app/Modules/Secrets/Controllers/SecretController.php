@@ -39,11 +39,22 @@ class SecretController
 
     public function create(Request $request, ListCategoryOptions $listCategoryOptions): Response
     {
+        $request->validate([
+            'category' => ['nullable', 'integer', 'min:1'],
+        ]);
+
         /** @var User $user */
         $user = $request->user();
+        $categories = $listCategoryOptions->handle($user);
+
+        // Opened from a category on the categories page: that category is
+        // selected. An unknown id (or another user's) is ignored.
+        $categoryId = $request->integer('category');
+        $selected = collect($categories)->contains('id', $categoryId) ? $categoryId : null;
 
         return Inertia::render('Secrets/Create', [
-            'categories' => $listCategoryOptions->handle($user),
+            'categories' => $categories,
+            'selectedCategoryId' => $selected,
         ]);
     }
 
@@ -82,9 +93,22 @@ class SecretController
         return redirect()->route('secrets.show', $secret)->with('status', 'Secret updated.');
     }
 
-    public function destroy(Secret $secret, DeleteSecret $deleteSecret): RedirectResponse
+    public function destroy(Request $request, Secret $secret, DeleteSecret $deleteSecret): RedirectResponse
     {
+        $request->validate([
+            'from' => ['nullable', 'in:categories'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:150'],
+        ]);
+
         $deleteSecret->handle($secret);
+
+        // Deleted on the categories page: back to the same page and search.
+        if ($request->query('from') === 'categories') {
+            return redirect()
+                ->route('categories.index', array_filter($request->only('page', 'search')))
+                ->with('status', 'Secret deleted.');
+        }
 
         return redirect()->route('secrets.index')->with('status', 'Secret deleted.');
     }

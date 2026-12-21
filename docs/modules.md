@@ -233,9 +233,11 @@ fails if an unexpected field appears.
     contain them by accident. An Action that needs them reads them
     explicitly (`$secret->password`), which decrypts the value.
 -   A decrypted secret password is sent to the browser **only** by the
-    pages of that one secret: its page and its edit form (D15). Lists
-    never contain the password or the notes; a test asserts that the
-    password does not appear in the list response.
+    pages of that one secret (its page and its edit form) and by the
+    JSON endpoints the categories page calls when a category is opened
+    (D15). List pages never contain the password or the notes in their
+    props; tests assert that the password does not appear in the
+    secrets list or the categories page response.
 -   Encrypted columns cannot be searched or sorted in SQL; only plain
     columns (`title`) can.
 -   Pages that show secrets must not stay in the browser (D15). The
@@ -245,6 +247,22 @@ fails if an unexpected field appears.
     -   `inertia.encrypt` — Inertia stores page props in the browser
         history (`history.state`); this encrypts them with a key kept in
         `sessionStorage` (AES-GCM, needs HTTPS or `localhost`).
+-   **JSON for the categories page** (`Secrets\Controllers\CategorySecretsController`,
+    in the Secrets module because it returns secrets):
+    -   `GET /categories/{category}/secrets` — the secrets of one
+        category, every field (`ListCategorySecrets`); authorized with
+        `->can('view', 'category')`, which runs the Categories policy
+        through the Gate without importing it;
+    -   `GET /secret-groups/without-category` — the same for the secrets
+        without a category;
+    -   `GET /secret-groups/counts` — the number of secrets per category,
+        for the badges (`CountSecretsByCategory`; no secret data).
+
+    They use `cache.headers:no_store;private` but not `inertia.encrypt`:
+    a JSON response is not an Inertia page and never enters the history.
+    A guest gets **401** (the request asks for JSON), which the page
+    turns into a reload to the login page. The frontend calls them with
+    `lib/fetchJson`, which also restarts the header timer (D7).
 -   The Inertia history is cleared (`Inertia::clearHistory()`) on logout
     (`Identity\Fortify\LogoutResponse`) and whenever the login page is
     shown. The key is deleted, so the Back button cannot show a secret
@@ -362,9 +380,9 @@ until then it was a private method of `ListCategories`.
 | Folder        | Contains                                                  | Example                                   |
 |---------------|-----------------------------------------------------------|-------------------------------------------|
 | `pages/`      | Inertia pages only — every file is resolved as a page     | `pages/Secrets/Show.tsx`                  |
-| `components/` | React components used by more than one page               | `Pagination`, `SecretForm`                |
+| `components/` | React components used by more than one page               | `Pagination`, `SecretForm`, `CopyButton`  |
 | `layouts/`    | Page layouts                                              | `AppLayout`                               |
-| `lib/`        | Plain TypeScript functions, no React                      | `generatePassword`                        |
+| `lib/`        | Plain TypeScript functions, no React                      | `generatePassword`, `fetchJson`           |
 | `types/`      | Shared type declarations                                  | `Paginated<T>`, shared Inertia props      |
 
 **Forms shared by create and edit** are a component that only renders
@@ -491,6 +509,7 @@ route group.
 | `appName`   | `config('app.name')`                                         |
 | `auth.user` | `id`, `name`, `email` of the logged-in user, or `null`. Fields are listed explicitly — props are visible in the page HTML. |
 | `status`    | The session `status` flash message (e.g. from Fortify), or `null` |
+| `sessionLifetime` | Seconds until the session expires without a request, for the header timer (D7); `null` for guests |
 | `errors`    | Validation errors (added by Inertia). Forms on pages with several forms read their own error bag via `errorBag`. |
 
 Keep `resources/js/types/inertia.d.ts` in sync when adding a shared prop.

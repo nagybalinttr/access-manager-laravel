@@ -4,15 +4,17 @@ import type { SecretFormData } from '@/components/SecretForm';
 
 type SecretsCreateProps = {
     categories: { id: number; name: string }[];
+    /** Set when opened from a category on the categories page. */
+    selectedCategoryId: number | null;
 };
 
-export default function SecretsCreate({ categories }: SecretsCreateProps) {
+export default function SecretsCreate({ categories, selectedCategoryId }: SecretsCreateProps) {
     const { data, setData, post, processing, errors } = useForm<SecretFormData>({
         title: '',
         username: '',
         password: '',
         notes: '',
-        category_id: '',
+        category_id: selectedCategoryId === null ? '' : String(selectedCategoryId),
     });
 
     return (
@@ -29,7 +31,7 @@ export default function SecretsCreate({ categories }: SecretsCreateProps) {
                     processing={processing}
                     categories={categories}
                     submitLabel="Create"
-                    cancelHref="/secrets"
+                    cancelHref={selectedCategoryId === null ? '/secrets' : '/categories'}
                     onSubmit={() => post('/secrets')}
                 />
             </div>

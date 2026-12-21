@@ -16,8 +16,8 @@ Every requirement is enforced in code and covered by automated tests
 | Ownership in the database | A secret's category belongs to the same user. | Scoped `Rule::exists`; composite foreign key (M5) | `Secrets/CreateSecretTest`, `UpdateSecretTest`, `SecretModelTest` |
 | Mass assignment | `user_id` and `category_id` cannot be set from the request. | `#[Fillable]` | `Secrets/SecretModelTest`, `CreateSecretTest` |
 | Encryption at rest | Username, password, and notes of a secret are encrypted with `SECRETS_KEY`, not `APP_KEY` (D5), and never serialized; the key can be changed (`secrets:reencrypt`). | `EncryptedWithSecretsKey` cast, `#[Hidden]` | `Secrets/SecretModelTest`, `SecretsKeyTest` |
-| Secrets in the browser | Password and notes only on the secret's own pages (D15); not cached, history encrypted and cleared on logout. | Explicit props; `no-store`, `inertia.encrypt`; `LogoutResponse` | `Secrets/ListSecretsTest`, `SecretBrowserStorageTest` |
-| Passwords | At least 12 characters, at most 72 bytes; bcrypt (D6). | `Password::defaults()`, `PasswordValidationRules` | `Identity/PasswordRulesTest` |
+| Secrets in the browser | Password and notes only on the secret's own pages, or one opened category at a time via a separate JSON request; never in list props (D15). Not cached; history encrypted and cleared on logout and session expiry. | Explicit props; JSON endpoints; `no-store`, `inertia.encrypt`; `LogoutResponse`, `SessionTimer` | `Secrets/ListSecretsTest`, `SecretBrowserStorageTest`, `CategorySecretsTest` |
+| Passwords | At least 8 characters, at most 72 bytes; bcrypt (D6). | `Password::defaults()`, `PasswordValidationRules` | `Identity/PasswordRulesTest` |
 | Sessions | Logout after 15 minutes of inactivity; no "Remember me" (D7). | `SESSION_LIFETIME`, `IgnoreRememberMe` | `Identity/InactivityLogoutTest`, `RememberMeTest` |
 | Sessions | A password change or reset logs out the other sessions (D17). | `authenticateSessions()` | `Identity/OtherSessionsLogoutTest` |
 | Brute force | 5 attempts per minute on the Fortify forms (D18). | Named rate limiters | `Identity/RateLimitTest` |
@@ -73,11 +73,13 @@ Accepted for now; the related findings are below.
     secret unreadable (L4). User-specific keys (envelope encryption) are
     a possible future change (ROADMAP).
 -   **No two-factor authentication or passkeys** (D12).
+-   **Short passwords:** the minimum is 8 characters (D6). With no second
+    factor, NIST SP 800-63B recommends at least 15; one password protects
+    all of the user's secrets.
 -   **No email verification:** an email address can be registered by
     someone else; registration reveals whether an email is registered
     (L1, L6).
--   **Browser:** a copied password stays in the clipboard (L5); an idle
-    tab keeps the history key after the session expires (L7).
+-   **Browser:** a copied password stays in the clipboard (L5).
 -   **Search:** only the title of a secret can be searched, because the
     other fields are encrypted (D16).
 -   **Account:** users cannot delete their account (only from the
@@ -106,7 +108,7 @@ weakens protection; **Low** — documented, revisited later.
 | H2 | High     | Secret pages could stay in the browser: `Cache-Control` allowed storing them, and Inertia kept the props (including the password) unencrypted in the browser history. | Fixed: `no-store` and Inertia history encryption on secret pages; history cleared on logout and on the login page. |
 | M1 | Medium   | After a password change or reset, other sessions of the user stayed logged in.                             | Fixed: `authenticateSessions()` adds `AuthenticateSession` to the `web` group; the session that changed the password stays logged in. |
 | M2 | Medium   | Only login was rate limited; registration, password reset, and password change were not. The login limit answered with a 429 error page that Inertia cannot display. | Fixed: five attempts per minute on every Fortify form (D18); the sixth gets a validation error on the form. |
-| M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignored everything after 72 bytes.             | Fixed: at least 12 characters and at most 72 bytes (D6). |
+| M3 | Medium   | Weak password rule (8 characters minimum); bcrypt silently ignored everything after 72 bytes.             | Fixed: at most 72 bytes (D6). The minimum was raised to 12, then set back to 8 at the owner's request (2026-12-21); see Known limitations. |
 | M4 | Medium   | No security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).                     | Fixed: global `SetSecurityHeaders` middleware on every Laravel response. Static files served by nginx do not get them yet (Phase 8). |
 | M5 | Medium   | That a secret's category belongs to the same user was enforced only by validation, not by the database.  | Fixed: composite foreign key `(category_id, user_id)` with `ON DELETE SET NULL (category_id)`. |
 
@@ -122,7 +124,7 @@ Documented only; revisited later.
 | L4 | **Encryption key:** losing it makes every secret unreadable; after a key change there was no command to re-encrypt the secrets; whoever has the server and the database can decrypt every secret (not zero-knowledge). | Partly fixed: secrets have their own key, `SECRETS_KEY`, separate from `APP_KEY`; `secrets:reencrypt` moves them to a new key (D5). One key for every user remains; backups in Phase 8. |
 | L5 | **Clipboard:** a copied password stays in the clipboard. | Optional: clear it after a timeout. |
 | L6 | **No email verification:** anyone can register with someone else's email address, which then blocks the real owner from registering. | Open decision. |
-| L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Optional: a client-side inactivity timer that calls `router.clearHistory()` after 15 minutes. |
+| L7 | **Idle tab after session expiry:** if the session expires without any further request, the history key stays in `sessionStorage` until the tab is closed. Pressing Back in that tab can restore a secret page without contacting the server. | Fixed: the header timer (D7) clears the history and reloads the page when the session expires (`SessionTimer`). |
 
 ### Dependencies
 

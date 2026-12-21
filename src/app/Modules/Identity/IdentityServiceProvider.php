@@ -60,9 +60,10 @@ class IdentityServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/routes.php');
 
-        // M3: one password protects all of the user's secrets. Length matters
-        // more than character classes (NIST SP 800-63B).
-        Password::defaults(fn () => Password::min(12));
+        // D6: at least 8 characters, as in the legacy app. Length matters more
+        // than character classes (NIST SP 800-63B); the 72-byte limit is in
+        // PasswordValidationRules.
+        Password::defaults(fn () => Password::min(8));
 
         $this->configureRateLimiting();
 

@@ -42,6 +42,9 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user()?->only(['id', 'name', 'email']),
             ],
             'status' => $request->session()->get('status'),
+            // Seconds until the session expires without a request (D7): the
+            // header timer counts down from it after every response.
+            'sessionLifetime' => $request->user() ? (int) config('session.lifetime') * 60 : null,
         ];
     }
 }

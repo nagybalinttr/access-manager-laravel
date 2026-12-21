@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
                 user: AuthUser | null;
             };
             status: string | null;
+            sessionLifetime: number | null;
         };
     }
 }
