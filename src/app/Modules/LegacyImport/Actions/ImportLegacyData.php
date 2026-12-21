@@ -30,7 +30,7 @@ class ImportLegacyData
         }
 
         return DB::transaction(function () use ($plan) {
-            if (User::query()->exists() || Category::query()->exists() || Secret::query()->exists()) {
+            if (! $this->targetIsEmpty()) {
                 throw new LegacyDataException('The database is not empty: legacy data is only imported into an empty database.');
             }
 
@@ -78,5 +78,13 @@ class ImportLegacyData
                 'secrets' => count($plan->secrets),
             ];
         });
+    }
+
+    /**
+     * Whether the database has no users, categories, or secrets yet.
+     */
+    public function targetIsEmpty(): bool
+    {
+        return ! User::query()->exists() && ! Category::query()->exists() && ! Secret::query()->exists();
     }
 }
