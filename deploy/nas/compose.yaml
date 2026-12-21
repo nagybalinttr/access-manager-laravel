@@ -47,7 +47,10 @@ services:
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
-      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+      # A named volume (in Docker's own storage), not a shared folder:
+      # Synology's ACLs on shared folders can break Postgres' permission
+      # checks. Backups are pg_dump files in backups/, not these files.
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -55,6 +58,9 @@ services:
       retries: 20
     networks:
       - internal
+
+volumes:
+  postgres_data:
 
 networks:
   internal:

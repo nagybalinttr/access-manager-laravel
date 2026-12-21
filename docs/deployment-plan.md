@@ -102,11 +102,20 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
 
 ## 2. NAS preparation (owner runs the sudo commands)
 
--   [ ] Check the Compose version: `sudo docker compose version`.
--   [ ] Check that `172.30.80.0/24` (`DOCKER_SUBNET`) is not used by
-    another Docker network on the NAS (`sudo docker network inspect`).
--   [ ] Create `/volume1/docker/access-manager/{data/postgres,backups}`.
--   [ ] NAS `.env` (`chmod 600`):
+-   [x] Check the Compose version: Docker 24.0.2, Compose v2.20.1
+    (Container Manager 24.0.2); CPU Intel Xeon E3-1240 V2 (x86_64).
+-   [x] Check that `172.30.80.0/24` (`DOCKER_SUBNET`) is not used by
+    another Docker network on the NAS: used are 172.17, 172.19, 172.20.
+-   [x] Create `/volume1/docker/access-manager/` and `backups/` in it.
+    The `docker` shared folder's ACL lets **everyone read** and is
+    inherited, so `chmod 600` alone would not protect `.env`: the ACL
+    is removed from the folder (`synoacltool -del`, "Linux mode"), then
+    `chmod 700`; files created in it get no ACL (tried 2026-12-21).
+    Postgres data is a named Docker volume, not a folder: Synology ACLs
+    can break Postgres' permission checks.
+-   [x] NAS `.env` (`chmod 600`), with `compose.yaml` next to it
+    (2026-12-21; `SECRETS_KEY` checked to match dev; still to fill in:
+    `MAIL_USERNAME`, and `MAIL_PASSWORD` by the owner):
     -   a **new** `APP_KEY` and a strong DB password;
     -   **the same `SECRETS_KEY` as the dev `.env`** (the secrets are
         encrypted with it), copied file to file with `scp`, never shown
