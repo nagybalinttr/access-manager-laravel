@@ -28,9 +28,12 @@ unnecessarily complex.
 | **Identity**   | Registration, login, logout, inactivity logout, profile editing, password change, security events | `login`, `logout`, `registration`, `profile`    |
 | **Categories** | The user's categories: create, edit, delete, list, search                        | `categories`, `search`                          |
 | **Secrets**    | The user's secrets: create, edit, delete, list, search, encrypted storage, generator | `password`, `assets/js/passwordgenerator.js`    |
+| **LegacyImport** | One-off import of the legacy data (`php artisan legacy:import`, D21); no routes | `install/sample.sql`, `helpers/crypt.php`, `models/password.php` |
 
 Dependency direction: **Secrets → Categories → Identity**. A module may
-depend only on modules to its right.
+depend only on modules to its right. **LegacyImport** uses all three
+(it writes users, categories, and secrets); no module depends on it, so
+it can be removed after the import.
 
 Not planned as separate modules:
 
@@ -51,9 +54,9 @@ Not planned as separate modules:
 | D6 | User passwords are hashed with Laravel's hasher (bcrypt). A password has **at least 12 characters** and **at most 72 bytes**; there are no character-class rules. | The legacy `hash_hmac('sha512', password, username)` is a fast hash and unsuitable for passwords. One password protects all of the user's secrets; length matters more than character classes (NIST SP 800-63B). Bcrypt ignores everything after 72 bytes, so longer passwords are rejected instead of silently shortened. |
 | D7 | Users are logged out after **15 minutes of inactivity**: `SESSION_LIFETIME=15` (sliding), no "Remember me" (a manually sent `remember` field is removed by the `IgnoreRememberMe` middleware). An expired form token (HTTP 419) redirects to the login page. | Required by the legacy feature list (legacy session lifetime was 7200 s). A remember cookie would bypass the timeout. |
 | D8 | The secret generator runs in the browser using `crypto.getRandomValues()`. It generates **18 characters** from a fixed 85-character set (letters, digits, `!@#$%^&*()-_=+[]{};:,.?`), about 115 bits, with rejection sampling so every character is equally likely. | The legacy generator used `Math.random()`, which is not cryptographically secure. A fixed length keeps the UI simple; the password field can still be edited. |
-| D9 | Legacy data is **not migrated**.                                                              | Not required; legacy data is encrypted with `mcrypt`, which no longer exists in supported PHP.      |
+| D9 | ~~Legacy data is not migrated.~~ **Replaced by D21** (2026-12-21).                             | First considered not required, because legacy data is encrypted with `mcrypt`, which no longer exists in supported PHP. The format turned out to be readable with OpenSSL (D21). |
 | D10 | Authentication uses **Laravel Fortify** (headless) with our own Inertia pages.                | Laravel-maintained auth backend; the React starter kit uses it too. No custom password handling.    |
-| D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). The forgot password form answers the same for every email: "If an account exists for that email, we have sent a password reset link." | Users must not be locked out; reset does not lose secrets because encryption uses `APP_KEY` (D5).   |
+| D11 | Password reset by email is supported; in development mail goes to the log (`MAIL_MAILER=log`). The forgot password form answers the same for every email: "If an account exists for that email, we have sent a password reset link." | Users must not be locked out; reset does not lose secrets because they are encrypted with `SECRETS_KEY`, not with the password (D5). |
 | D12 | No two-factor authentication or passkeys for now.                                              | Not in the legacy app; considered in Phase 7 and postponed.                                          |
 | D13 | Tests run against **PostgreSQL** (`access_manager_test`), not in-memory SQLite.                | Constraints and queries behave as in production: e.g. `LIKE` is case-sensitive in PostgreSQL but not in SQLite. |
 | D14 | Category search is a **case-insensitive substring** match on the name, within the user's own categories; `%` and `_` match literally. | Matches what users expect from a search box; part of the list (`?search=`), not a separate page.   |
@@ -63,6 +66,7 @@ Not planned as separate modules:
 | D18 | Login, registration, forgot password, reset password, and password change allow **5 attempts per minute** (login: per email and IP; password change: per user; the others: per IP). The sixth attempt gets a validation error on the form, not an error page. | Slows down password guessing and form abuse. Fortify limits only login by default; the other forms use the `identity-forms` limiter in `IdentityServiceProvider`. |
 | D19 | **Security events** are stored in the `security_events` table: login, failed login, login blocked by the rate limit (`lockout`), logout, registration, password change, password reset — with the user, IP address, user agent, and time. A failed login with an unknown email is stored with `user_id = NULL`. Never stored: passwords, tokens, session ids, the typed email. Events are kept for **90 days**, pruned daily by the `scheduler` container. They are not shown to users yet. | A database table can be queried ("the last logins of a user", "failed logins per IP"), tested like other data, and shown to the user later. The typed email is not stored because users sometimes type their password into the email field. |
 | D20 | With `APP_DEBUG=false`, errors 403, 404, 500, and 503 are shown as an **Inertia page** (`Error`) in the application layout, without technical details. With `APP_DEBUG=true` Laravel's detailed error page is kept. | Laravel's HTML error pages open in a modal during Inertia navigation and do not fit the application; the detailed page is needed for debugging. |
+| D21 | Legacy data is **imported once** with `php artisan legacy:import` (`--dry-run` for the report only). The legacy dump is loaded into a temporary MariaDB container (`legacy-db`, Compose profile `legacy`, data in memory); the dump (`legacy/`, gitignored) and `LEGACY_SECRET_KEY` never enter the repository. The import writes only into an **empty database, in one transaction**. **Users:** name from first and last name, else the username; email in lowercase, a missing one is given with `--email=username:address`; a random password nobody knows. **Categories:** name; `slug` dropped. **Secrets:** owner and category from the legacy category; `password` = the first field of type "password"; `username` = the first field named like a user name, else like an email address; the other fields (`Name: value` lines) and the comment → `notes`. Nothing is cut. Categories and secrets without an existing owner are left out with a warning; every other problem (missing email, no password field, value over the form limits, wrong key) is an error that stops the import. Reports name rows by legacy id, never by content. | The legacy data is needed after all. The legacy password hashes (HMAC-SHA512 keyed with the username) cannot be turned into bcrypt and are too weak to keep, so users set a new password with "Forgot your password?" (D11); their secrets are not affected (D5). The legacy encryption is AES-256-CBC with zero padding and no MAC (mcrypt `RIJNDAEL_128`, 32-byte key), which OpenSSL can read; a wrong key is detected because the result is not valid JSON. Stopping on errors instead of guessing means nothing is lost silently; the dry run shows every problem first. Tests use generated legacy data only. |
 
 ## Data model
 
@@ -147,5 +151,11 @@ replaced by fixed columns (D3), `comment` → `notes`.
 -   Schema: `install/sample.sql` – tables `users`, `categories` (`uid`,
     `name`, `slug`), `passwords` (`cid`, `title`, encrypted `fields` and
     `value`, `comment`).
--   Secret encryption: `application/helpers/crypt.php` (`mcrypt`,
-    hard-coded key).
+-   Secret encryption: `application/helpers/crypt.php` (`mcrypt`
+    `RIJNDAEL_128` in CBC mode with a 32-byte hard-coded key, which is
+    AES-256-CBC; zero padding, no MAC; stored as base64(iv . ciphertext)).
+-   Secret fields: `application/models/password.php` – `fields` is the
+    JSON list of field names, `value` the JSON list of `{type, value}` in
+    reverse order; every text passed through `htmlentities()`.
+-   The legacy database ran on MariaDB 10.11 (`utf8mb3` tables) at the
+    time of the import.

@@ -11,7 +11,7 @@ Rules marked with ✅ are enforced automatically by
 
 | Layer                 | Location                                  | Contains                                                       | May depend on                              |
 |-----------------------|-------------------------------------------|----------------------------------------------------------------|--------------------------------------------|
-| **Modules**           | `app/Modules/{Module}`                    | Business capabilities (Identity, Categories, Secrets)          | Allowed modules (see below) and Shared     |
+| **Modules**           | `app/Modules/{Module}`                    | Business capabilities (Identity, Categories, Secrets; LegacyImport for the one-off import) | Allowed modules (see below) and Shared     |
 | **Shared**            | `app/Shared`                              | Technical code without business concepts, used by ≥ 2 modules  | Nothing in `app/Modules` ✅                 |
 | **Application shell** | `app/Http`, `app/Providers`, `bootstrap/` | Framework glue: middleware, shared Inertia props, providers    | Any module                                 |
 
@@ -27,9 +27,12 @@ app/Modules/Categories/
 ├── Actions/                        one use case per class
 ├── Controllers/                    HTTP layer
 ├── Console/                        Artisan commands (e.g. Secrets/ReencryptSecretsCommand); call an Action
+├── Data/                           readonly data objects passed between Actions (e.g. LegacyImport/ImportPlan)
 ├── Encryption/                     encrypters and casts (e.g. Secrets/SecretsEncrypter)
 ├── Enums/                          PHP enums (e.g. Identity/SecurityEventType)
+├── Exceptions/                     the module's exceptions (e.g. LegacyImport/LegacyDataException)
 ├── Listeners/                      event listeners and subscribers (e.g. Identity/RecordSecurityEvents)
+├── Mapping/                        converting between data formats (e.g. LegacyImport/SecretFieldsMapper)
 ├── Middleware/                     HTTP middleware owned by the module (e.g. Identity/IgnoreRememberMe)
 ├── Models/                         Eloquent models
 ├── Policies/                       authorization
@@ -60,7 +63,8 @@ pages to use.
 > class cannot be found. A typo in a module's directory or namespace
 > therefore produces no error — the module's routes are simply missing.
 > Every module needs at least one feature test that requests one of its
-> routes by name.
+> routes by name; a module without routes (LegacyImport), a test that
+> runs its command.
 
 ## Naming
 
@@ -280,6 +284,8 @@ architecture test):
 
 ```text
 Secrets  ──>  Categories  ──>  Identity
+
+LegacyImport  ──>  Secrets, Categories, Identity   (no module depends on LegacyImport)
 ```
 
 -   A module may depend only on the modules listed for it ✅. No cycles.
@@ -426,6 +432,32 @@ $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
 so module models are named with `--model`. A model is prunable with the
 `Prunable` or `MassPrunable` trait and a `prunable()` query.
 `php artisan schedule:list` shows every task.
+
+## Legacy import
+
+The `LegacyImport` module imports the legacy data once (D21). It has no
+routes, only the `legacy:import` command, and no other module depends
+on it, so it can be removed when it is no longer needed.
+
+```text
+ImportLegacyDataCommand
+  ReadLegacyData    reads the legacy tables (connection "legacy", the legacy-db container) → LegacyData
+  PlanLegacyImport  decrypts and maps the rows, collects errors and warnings, writes nothing → ImportPlan
+  ImportLegacyData  writes an ImportPlan without errors into an empty database, in one transaction
+```
+
+-   Reading, planning, and writing are separate, so the tests need no
+    MariaDB: they build `LegacyData` from rows encrypted like the legacy
+    app did (`legacyEncrypt()`, `legacyFields()` in `tests/Pest.php`),
+    and the dry run shows exactly the plan the import would write.
+-   `LegacyDecrypter` reads the legacy format; `SecretFieldsMapper`
+    turns the free-form fields into `username`, `password`, and `notes`.
+-   The plan holds decrypted values. They are never printed: errors and
+    warnings name rows by legacy id, and the decrypted fields of
+    `PlannedSecret` are `#[SensitiveParameter]`, so stack traces do not
+    show them either.
+-   Secrets are saved through the `Secret` model, so the import encrypts
+    them with `SECRETS_KEY` like the forms do.
 
 ## Application shell: global middleware
 

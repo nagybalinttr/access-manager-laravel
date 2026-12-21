@@ -235,10 +235,66 @@ stored in plain text, and deleting a category does not delete secrets.
 
 ------------------------------------------------------------------------
 
-## Phase 6 --- Data migration (not required)
+## Phase 6 --- Legacy data import
 
-Legacy data is not migrated (D9). This phase is intentionally skipped.
-Revisit only if the requirement changes.
+**Goal:** Move the users, categories, and secrets of the legacy
+application into the new one (D21; D9 replaced on 2026-12-21).
+
+### Tasks
+
+-   [X] Inspect the live legacy database: MariaDB 10.11, same schema as
+    `install/sample.sql`, users without an email address.
+
+**Step 1 — Infrastructure**
+
+-   [X] Temporary `legacy-db` container (MariaDB 10.11, Compose profile
+    `legacy`, data in memory, no published port), loading `legacy/`.
+-   [X] `legacy` database connection and `pdo_mysql` in the PHP image.
+-   [X] Keep the dump out of the repository (`/legacy/` in
+    `.gitignore`).
+
+**Step 2 — Reading the legacy format**
+
+-   [X] Create the LegacyImport module and its dependency rules.
+-   [X] Decrypt the legacy format (AES-256-CBC, zero padding) and the
+    free-form fields; decode `htmlentities()`; detect a wrong key.
+-   [X] Test with generated legacy data; check against the real mcrypt
+    output of `install/sample.sql`.
+
+**Step 3 — Mapping and import**
+
+-   [X] Map users, categories, and secrets (D21); report errors and
+    warnings by legacy id only.
+-   [X] Import into an empty database in one transaction.
+-   [X] Add tests for the mapping rules, errors, and rollback.
+
+**Step 4 — Command**
+
+-   [X] `legacy:import` with `--dry-run` and `--email=username:address`.
+-   [X] Clear messages for a missing key, an unreachable legacy
+    database, and a database that is not empty.
+
+**Step 5 — Documentation**
+
+-   [X] D21 in [docs/domain.md](docs/domain.md); module, security, and
+    README updates.
+
+**Step 6 — Importing the real data**
+
+-   [ ] Dump the legacy database, run the dry run, and import.
+-   [ ] Every imported user sets a new password.
+-   [ ] Delete the dump, the legacy key, and the `legacy-db` container.
+
+### Deliverables
+
+-   `php artisan legacy:import` with a dry run.
+-   The legacy data in the new application.
+
+### Exit criteria
+
+Every legacy user, category, and secret is imported or reported, no
+decrypted value is printed or committed, and the dump and the legacy key
+are removed after the import.
 
 ------------------------------------------------------------------------
 

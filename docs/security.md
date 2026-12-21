@@ -26,6 +26,7 @@ Every requirement is enforced in code and covered by automated tests
 | Errors | No technical details on error pages when debug is off (D20). | `bootstrap/app.php`, `Error` page | `ErrorPagesTest` |
 | Logs | No argument values in stack traces. | `docker/php/app.ini` | `Unit/PhpConfigurationTest` |
 | Audit | Security events recorded for 90 days, without credentials (D19). | `RecordSecurityEvents`, scheduler | `Identity/SecurityEventsTest` |
+| Legacy import | Decrypted legacy values are never printed; the import is all or nothing and only into an empty database; the dump and the legacy key stay out of the repository (D21). | Messages by legacy id, `#[SensitiveParameter]`, transaction, `/legacy/` in `.gitignore` | `LegacyImport/*` |
 | Architecture | Module boundaries, naming, no debug functions, no weak hashing or random functions. | Pest architecture tests | `Unit/ArchitectureTest` |
 
 ## Checklist for changes
@@ -80,6 +81,10 @@ Accepted for now; the related findings are below.
     other fields are encrypted (D16).
 -   **Account:** users cannot delete their account or see their security
     events.
+-   **Legacy import:** imported users must set a new password with
+    "Forgot your password?" (D21). The legacy key is hard-coded in the
+    legacy repository, so a legacy dump is as sensitive as plain text:
+    delete it, and remove `LEGACY_SECRET_KEY`, after the import.
 -   **Rate limits** are per IP for registration and password reset;
     users behind the same IP share the limit.
 -   **Not prepared for production:** development settings (L2, L3),

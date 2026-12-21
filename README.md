@@ -7,7 +7,7 @@ The project is intended both as a maintainable replacement for the
 legacy application and as a practical learning project for modern PHP,
 Laravel, Docker, PostgreSQL, React, and Inertia.js.
 
-> **Project status:** Phase 7 --- Security and quality hardening\
+> **Project status:** Phase 6 --- Legacy data import\
 > **Architecture:** Modular monolith\
 > **Frontend:** Inertia.js + React + TypeScript\
 > **Database:** PostgreSQL
@@ -138,6 +138,7 @@ or Node.js installation is required on the host.
 | `scheduler`| Laravel scheduler (`schedule:work`)    | –         |
 | `database` | PostgreSQL 17 (`postgres_data` volume) | 5432      |
 | `node`     | Vite dev server (`npm run dev`)        | 5173      |
+| `legacy-db`| MariaDB 10.11 with the legacy dump, only for the import; starts only with `--profile legacy`, data in memory | – |
 
 The Laravel application lives in `src/`, which is mounted into the
 `app`, `scheduler`, `nginx`, and `node` containers. `app` and
@@ -234,6 +235,45 @@ be listed separated by commas (`base64:…,base64:…`); this is only
 needed if a change was started again before step 3 was run. Losing
 `SECRETS_KEY` makes every secret unreadable, so keep it outside the
 database as well.
+
+### Importing legacy data
+
+`php artisan legacy:import` imports the users, categories, and secrets
+of the legacy application once, into an **empty** database (D21 in
+[docs/domain.md](docs/domain.md)). The dump contains real data and can
+be decrypted with the legacy key: never commit it (`legacy/` is
+gitignored), and delete it afterwards.
+
+1.  Dump the three legacy tables on the legacy server. If the legacy
+    database runs in Docker:
+
+    ```bash
+    sudo docker exec <container> sh -c 'MYSQL_PWD="${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}" mariadb-dump -uroot --default-character-set=utf8mb4 --single-transaction <database> users categories passwords' > dump.sql
+    ```
+
+    Copy it to `legacy/dump.sql` in this repository (for example
+    `ssh <server> 'cat dump.sql' > legacy/dump.sql`), then delete it
+    on the server.
+2.  Put the legacy key (`SECRETKEY` in the legacy
+    `application/helpers/crypt.php`, 64 hexadecimal characters) into
+    `LEGACY_SECRET_KEY` in `src/.env`.
+3.  Empty the database. **This deletes every user, category, and
+    secret:** `docker compose exec app php artisan migrate:fresh`.
+4.  Start the legacy database; it loads every `.sql` file of `legacy/`:
+    `docker compose --profile legacy up -d --wait legacy-db`.
+5.  Check the data without writing anything:
+    `docker compose exec app php artisan legacy:import --dry-run`.
+    Errors stop the import; warnings are rows left out (categories and
+    secrets without an existing owner). A user without an email address
+    gets one with `--email=username:address` (repeatable).
+6.  Import, with the same options:
+    `docker compose exec app php artisan legacy:import --email=…`.
+7.  Clean up: `docker compose --profile legacy rm -sf legacy-db`,
+    delete `legacy/dump.sql`, and remove `LEGACY_SECRET_KEY` from
+    `src/.env`.
+8.  Imported users have no usable password: each of them sets one with
+    "Forgot your password?" on the login page. In development the reset
+    link is in the log (see "Read sent emails" above).
 
 ### Troubleshooting
 
@@ -346,9 +386,10 @@ step.
 Phases 0--5 and 7 are complete: project foundation, module structure,
 authentication (Identity), category management (Categories), encrypted
 secret management (Secrets), and security and quality hardening (see
-[docs/security.md](docs/security.md)). Phase 6 (data migration) is
-intentionally skipped. See the [roadmap](ROADMAP.md) for the current
-phase.
+[docs/security.md](docs/security.md)). Phase 6 (legacy data import) is
+implemented (`legacy:import`, see "Importing legacy data"); importing
+the real legacy data is the remaining task. See the
+[roadmap](ROADMAP.md) for the current phase.
 
 ## Documentation
 
