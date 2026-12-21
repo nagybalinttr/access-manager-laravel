@@ -1,0 +1,34 @@
+# Used only by docker/prod/Dockerfile (build context: the repository
+# root). Only src/ and docker/prod/ are needed; secrets, local state and
+# development tools never go into the image. Checked by
+# deploy/nas/check-image.sh.
+*
+!docker/prod/
+!src/
+src/.env
+src/.env.*
+!src/.env.example
+src/node_modules
+src/vendor
+src/public/hot
+src/public/build
+src/public/fonts-manifest.dev.json
+src/storage/logs/*
+src/storage/framework/cache/data/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+src/storage/framework/testing
+src/bootstrap/cache/*.php
+src/.phpunit.cache
+src/.phpunit.result.cache
+src/tests
+src/phpunit.xml
+src/phpstan.neon*
+src/pint.json
+src/CLAUDE.md
+src/AGENTS.md
+src/.idea
+src/.vscode
+src/.editorconfig
+src/.gitattributes
+src/README.md

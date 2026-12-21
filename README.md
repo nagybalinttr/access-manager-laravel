@@ -280,6 +280,13 @@ gitignored), and delete it afterwards.
     "Forgot your password?" on the login page. In development the reset
     link is in the log (see "Read sent emails" above).
 
+### Production deployment
+
+The app runs on a Synology NAS as its own Docker Compose stack. Building
+the production images and deploying them is described in
+[`deploy/nas/README.md`](deploy/nas/README.md); the plan and its progress
+in [`docs/deployment-plan.md`](docs/deployment-plan.md).
+
 ### Troubleshooting
 
 -   **Page loads without styles or JavaScript:** check that the `node`

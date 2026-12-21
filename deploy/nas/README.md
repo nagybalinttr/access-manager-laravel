@@ -1,0 +1,53 @@
+# Deploying to the Synology NAS
+
+The production stack runs on the NAS as its own Docker Compose project in
+`/volume1/docker/access-manager/`. The plan, the decisions and the
+progress are in [`docs/deployment-plan.md`](../../docs/deployment-plan.md).
+
+| File | Purpose |
+|------|---------|
+| `../../docker/prod/` | Production images: `Dockerfile` (targets `app` and `web`), PHP, PHP-FPM and nginx settings, start-up script |
+| `compose.yaml` | The stack on the NAS: `web`, `app`, `scheduler`, `database` |
+| `.env.example` | Settings of the stack; copied to `.env` on the NAS |
+| `build.sh` | Builds both images for linux/amd64, checks them, saves them to `dist/` |
+| `check-image.sh` | Checks a built app image: no secrets or development files |
+
+## How a request reaches the app
+
+```text
+browser ─HTTPS─> Cloudflare ─HTTPS :<public-port>─> Synology reverse proxy
+        ─HTTP─> 127.0.0.1:8090 (web: nginx) ─FastCGI─> app (PHP-FPM)
+```
+
+The app trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers of
+the Docker network and of Cloudflare only (`src/config/trustedproxy.php`),
+so it sees the client IP and HTTPS. The stack's network range is fixed
+(`DOCKER_SUBNET`) inside the trusted `172.16.0.0/12`.
+
+## Building a version
+
+On the Mac, from a clean, committed working tree:
+
+```bash
+deploy/nas/build.sh 1.0.0
+```
+
+It builds `access-manager-app:1.0.0` and `access-manager-web:1.0.0`
+(about 7 minutes on Apple silicon: amd64 is emulated), runs
+`check-image.sh`, and writes `deploy/nas/dist/access-manager-1.0.0.tar`
+(gitignored).
+
+What the images contain:
+
+- `app`: PHP 8.3-FPM with `pdo_pgsql`, the code, the Composer packages
+  without the development ones, and the Vite build. Runs as `www-data`.
+  On start it builds Laravel's caches from its environment
+  (`php artisan optimize`); it never contains `.env`.
+- `web`: nginx with `public/` only. Static files get the security
+  headers; everything else goes to `index.php`.
+
+Migrations are not run on start (two containers start at once); the
+deployment runs them once: `php artisan migrate --force`.
+
+The remaining steps (NAS setup, first deployment, updates, backups) are
+added here as they are done.

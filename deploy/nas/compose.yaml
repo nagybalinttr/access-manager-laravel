@@ -1,0 +1,67 @@
+# Production stack on the Synology NAS (docs/deployment-plan.md).
+# Lives in /volume1/docker/access-manager/ next to its .env; the images are
+# built on the Mac (docker/prod/Dockerfile) and loaded with docker load.
+#
+#   sudo docker compose up -d
+#
+# Only 127.0.0.1:8090 is published: the Synology reverse proxy is the only
+# way in (HTTPS ends there and at Cloudflare).
+
+name: access-manager
+
+x-app: &app
+  image: access-manager-app:${APP_VERSION:?set APP_VERSION in .env}
+  restart: unless-stopped
+  env_file: .env
+  depends_on:
+    database:
+      condition: service_healthy
+  networks:
+    - internal
+
+services:
+  web:
+    image: access-manager-web:${APP_VERSION:?set APP_VERSION in .env}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:80"
+    depends_on:
+      - app
+    networks:
+      - internal
+
+  app:
+    <<: *app
+
+  # Runs the scheduled tasks every minute (e.g. pruning old security
+  # events, D19).
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - internal
+
+networks:
+  internal:
+    # A fixed range inside 172.16.0.0/12, which the app trusts as proxies
+    # (config/trustedproxy.php): the Synology proxy reaches the app from
+    # this network's gateway. Docker could otherwise pick another range
+    # (e.g. 192.168.x.x), and the app would not see the client IP.
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.30.80.0/24}

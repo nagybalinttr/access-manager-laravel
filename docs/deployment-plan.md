@@ -42,40 +42,69 @@ creates the SMTP account and enters its password.
 -   [x] Finish the open work: browser check of the categories page;
     delete the `temp-e2e@example.test` user.
 -   [ ] Commit the current changes.
--   [ ] **Decide: public, or reachable only over VPN** (Tailscale or
-    Synology VPN). If public, review the "Known limitations" of
+-   [x] **Decide: public, or reachable only over VPN** (Tailscale or
+    Synology VPN). Decided 2026-12-21: **public**.
+-   [ ] Because it is public: review the "Known limitations" of
     `security.md` first (8-character passwords, no 2FA, rate limits).
--   [ ] **Choose an SMTP relay** (port 25 is usually blocked from the
-    NAS). Without it "Forgot your password?" does not work, and the
+-   [x] **Choose an SMTP relay** (port 25 is usually blocked from the
+    NAS). Decided 2026-12-21: **Brevo**; DNS (SPF/DKIM/DMARC) at
+    Cloudflare.
+    Done 2026-12-21: account, sender domain, SMTP key (kept by the owner,
+    goes only into the NAS `.env` as `MAIL_PASSWORD`), DNS records.
+-   [x] **Ingress:** decided 2026-12-21: router port forward + Synology
+    reverse proxy (not Cloudflare Tunnel). Today every record is
+    **DNS only** and the router forwards **<public-port>** to the DSM proxy (the
+    legacy site is at `https://<app-host>:<public-port>/`, Let's
+    Encrypt certificate valid until 2027-01-06; ports 80/443 did not
+    answer from the LAN, so check that the renewal works). Cloudflare
+    cannot proxy port <public-port>, so on switch-over day (step 4), in this
+    order: SSL mode **Full (strict)** (affects only proxied records);
+    an **Origin Rule** for `<app-host>` rewriting the
+    destination port to <public-port>; the `access` record → **Proxied**. The
+    URL becomes `https://<app-host>` (no port). Optional:
+    a Cloudflare Origin Certificate on the DSM proxy entry instead of
+    Let's Encrypt. Not now: limiting <public-port> to Cloudflare IPs (the other,
+    DNS-only sites also use it). The app trusts the proxies and takes
+    the client IP from them (rate limits, security events). Without it "Forgot your password?" does not work, and the
     imported users need it to set their passwords.
 
 ## 1. Production image (ROADMAP Phase 8)
 
--   [ ] `docker/prod/Dockerfile`, multi-stage:
-    -   assets: `node:22`, `npm ci && npm run build`;
-    -   vendor: `composer install --no-dev --optimize-autoloader`;
-    -   app: `php:8.3-fpm` + `pdo_pgsql`, opcache, production `php.ini`,
-        non-root user, only the runtime files;
-    -   web: `nginx:alpine` + `public/` + nginx config.
+Done 2026-12-21; details in `deploy/nas/README.md`.
 
-    Two images, `access-manager-app` and `access-manager-web`, with a
-    version tag (e.g. `1.0.0`).
--   [ ] Laravel production settings: trusted proxies
-    (`bootstrap/app.php`), logs to stderr, `SESSION_SECURE_COOKIE=true`,
-    `APP_DEBUG=false`.
--   [ ] Start-up: `php artisan migrate --force`, then `config:cache`,
-    `route:cache`, `view:cache`.
--   [ ] `deploy/nas/compose.yaml`: the five services, Postgres data in
-    `/volume1/docker/access-manager/data/postgres`, health checks,
-    `restart: unless-stopped`, port `127.0.0.1:8090:80` only; with
-    `.env.example` and a README.
--   [ ] Local test on the Mac: production images, a copy of the dev DB,
-    `APP_ENV=production`; login, timer, categories, secrets, password
-    reset email (Mailpit).
+-   [x] `docker/prod/Dockerfile`, multi-stage, build context the
+    repository root (`Dockerfile.dockerignore` lets in only `src/` and
+    `docker/prod/`, without `.env`, tests or development files): PHP
+    8.3-FPM + `pdo_pgsql`, Composer packages without dev, the Vite build;
+    runs as `www-data`. Targets `app` and `web` (nginx + `public/`).
+-   [x] Production PHP, PHP-FPM and nginx settings; the security headers
+    also on the static files nginx serves.
+-   [x] Trusted proxies: `X-Forwarded-For` and `X-Forwarded-Proto` from
+    the Docker network (172.16.0.0/12) and Cloudflare's ranges
+    (`src/config/trustedproxy.php`, `TrustedProxiesTest`).
+-   [x] Start-up: `php artisan optimize` (caches built from the
+    container's environment). Migrations are a deployment step
+    (`php artisan migrate --force`), not run on start.
+-   [x] `deploy/nas/compose.yaml`: `web`, `app`, `scheduler`,
+    `database`; port `127.0.0.1:8090` only; a fixed network range
+    (`DOCKER_SUBNET`, default `172.30.80.0/24`): on the Mac Docker
+    picked a 192.168.x.x gateway, which would not be trusted. No queue
+    worker: nothing is queued (`QUEUE_CONNECTION=sync`); if the security
+    review decides to queue mail (L1), a `queue` service is added.
+-   [x] `deploy/nas/build.sh <version>` (linux/amd64, about 7 minutes on
+    the Mac) and `check-image.sh`.
+-   [x] Local test of the production images with a copy of the dev DB:
+    all 117 secrets decrypted with the copied `SECRETS_KEY`; password
+    reset email (Mailpit, from `no-reply@<domain>`), reset,
+    login, categories page, encrypted history on a secret page; secure
+    cookies; security headers; `/build/` cached immutably; other PHP
+    files 404, dotfiles 403.
 
 ## 2. NAS preparation (owner runs the sudo commands)
 
 -   [ ] Check the Compose version: `sudo docker compose version`.
+-   [ ] Check that `172.30.80.0/24` (`DOCKER_SUBNET`) is not used by
+    another Docker network on the NAS (`sudo docker network inspect`).
 -   [ ] Create `/volume1/docker/access-manager/{data/postgres,backups}`.
 -   [ ] NAS `.env` (`chmod 600`):
     -   a **new** `APP_KEY` and a strong DB password;
@@ -106,9 +135,11 @@ creates the SMTP account and enters its password.
 
 ## 4. Making it reachable
 
--   [ ] Synology reverse proxy: a **temporary host name** (e.g.
-    `vault.<domain>`, or a VPN-only name) → `localhost:8090`,
-    with `X-Forwarded-Proto: https`; Let's Encrypt certificate.
+-   [ ] Synology reverse proxy: `<app-host>` →
+    `localhost:8090` (no temporary host name, decided 2026-12-21: the
+    SSH tunnel test above replaces it), with `X-Forwarded-Proto: https`;
+    the Cloudflare Origin Certificate. The legacy site stops being
+    reachable at this moment, so its final backup comes first (step 5).
 -   [ ] Test over HTTPS: login, logout, timer; categories, create, edit
     and delete a secret; **the password reset email arrives**; headers
     (`no-store`, secure cookie).
@@ -117,10 +148,9 @@ creates the SMTP account and enters its password.
 
 ## 5. Switch-over and legacy removal
 
--   [ ] Reverse proxy: `<app-host>` → `8090`; remove the
-    temporary host name.
--   [ ] Stop the legacy access site, after a **final backup** of the
-    MariaDB `access` database, kept in a safe place.
+-   [ ] Before the switch in step 4: a **final backup** of the legacy
+    MariaDB `access` database, kept in a safe place; then stop the
+    legacy access site.
 -   [ ] After 1–2 weeks, remove the access site from `nasWebServer`
     (nginx config, `sites/access`, and the database service if nothing
     else needs it). Needs the owner's explicit approval.

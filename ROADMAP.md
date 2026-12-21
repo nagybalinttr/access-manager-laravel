@@ -370,13 +370,15 @@ maintenance.
 
 ### Tasks
 
--   [ ] Create production Docker configuration.
+-   [x] Create production Docker configuration (`docker/prod/`,
+    `deploy/nas/`; plan: `docs/deployment-plan.md`).
 -   [ ] Configure production environment variables and secrets.
 -   [ ] Send mail through a queue, so the response time of the forgot
     password form does not reveal whether an email is registered (L1).
--   [ ] Add the security headers to static files served by nginx
+-   [x] Add the security headers to static files served by nginx
     (Laravel adds them only to its own responses).
--   [ ] Configure asset build and deployment process.
+-   [x] Configure asset build and deployment process
+    (`deploy/nas/build.sh`).
 -   [ ] Configure database backups.
 -   [ ] Configure logging and monitoring.
 -   [ ] Define migration and rollback procedures.

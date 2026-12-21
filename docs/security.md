@@ -21,6 +21,8 @@ Every requirement is enforced in code and covered by automated tests
 | Sessions | Logout after 15 minutes of inactivity; no "Remember me" (D7). | `SESSION_LIFETIME`, `IgnoreRememberMe` | `Identity/InactivityLogoutTest`, `RememberMeTest` |
 | Sessions | A password change or reset logs out the other sessions (D17). | `authenticateSessions()` | `Identity/OtherSessionsLogoutTest` |
 | Brute force | 5 attempts per minute on the Fortify forms (D18). | Named rate limiters | `Identity/RateLimitTest` |
+| Client IP behind proxies | The rate limits and the security event log see the client's IP behind Cloudflare and the Synology proxy; a client cannot set its own IP with `X-Forwarded-For`. | `trustProxies` (For and Proto only), `config/trustedproxy.php` | `TrustedProxiesTest` |
+| Production image | No `.env`, tests or development packages in the image; runs as `www-data`; static files get the security headers. | `docker/prod/Dockerfile.dockerignore`, `security-headers.conf` | `deploy/nas/check-image.sh` |
 | User enumeration | Login and forgot password answer the same for every email (L1). | Fortify message; `PasswordResetLinkResponse` | `Identity/LoginTest`, `PasswordResetTest` |
 | Browser | Security headers on every Laravel response. | `SetSecurityHeaders` | `SecurityHeadersTest` |
 | Errors | No technical details on error pages when debug is off (D20). | `bootstrap/app.php`, `Error` page | `ErrorPagesTest` |

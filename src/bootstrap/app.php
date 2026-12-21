@@ -22,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
         $middleware->redirectUsersTo('/categories');
+        // Behind Cloudflare and the Synology reverse proxy: the client IP
+        // and HTTPS come from their headers. Which proxies are trusted:
+        // config/trustedproxy.php. The host and port are not taken from
+        // headers: the Host header is used.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         // Log out the user's other sessions when the password changes (M1).
         $middleware->authenticateSessions();
     })

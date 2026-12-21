@@ -498,7 +498,14 @@ frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`).
 It is global rather than part of the `web` group: Laravel reorders route
 middleware by priority, so `auth` would run before it and its redirect
 to the login page would miss the headers; 404 pages are outside every
-route group.
+route group. In production nginx serves the static files itself and adds
+the same headers to them (`docker/prod/security-headers.conf`).
+
+`bootstrap/app.php` also trusts the `X-Forwarded-For` and
+`X-Forwarded-Proto` headers of the proxies listed in
+`config/trustedproxy.php` (the Docker network and Cloudflare), so
+`$request->ip()` is the client's address behind Cloudflare and the
+Synology reverse proxy. Host and port are not taken from headers.
 
 ## Application shell: shared Inertia props
 

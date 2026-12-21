@@ -41,3 +41,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# NAS deployment: the real .env and the built image files
+/deploy/nas/.env
+/deploy/nas/dist/
