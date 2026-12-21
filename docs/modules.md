@@ -13,7 +13,7 @@ Rules marked with ✅ are enforced automatically by
 |-----------------------|-------------------------------------------|----------------------------------------------------------------|--------------------------------------------|
 | **Modules**           | `app/Modules/{Module}`                    | Business capabilities (Identity, Categories, Secrets; LegacyImport for the one-off import) | Allowed modules (see below) and Shared     |
 | **Shared**            | `app/Shared`                              | Technical code without business concepts, used by ≥ 2 modules  | Nothing in `app/Modules` ✅                 |
-| **Application shell** | `app/Http`, `app/Providers`, `bootstrap/` | Framework glue: middleware, shared Inertia props, providers    | Any module                                 |
+| **Application shell** | `app/Console`, `app/Http`, `app/Providers`, `bootstrap/` | Framework glue: middleware, shared Inertia props, providers; maintenance commands that span modules | Any module |
 
 Modules do not depend on the application shell ✅. For example, module
 controllers do not extend `App\Http\Controllers\Controller`.
@@ -458,6 +458,19 @@ ImportLegacyDataCommand
     show them either.
 -   Secrets are saved through the `Secret` model, so the import encrypts
     them with `SECRETS_KEY` like the forms do.
+
+## Application shell: maintenance commands
+
+Artisan commands that use several modules live in
+`app/Console/Commands/` (found by Laravel automatically). They do the
+work through the Actions of the owning modules; reading another module's
+model (e.g. counting a user's secrets) is allowed here, because the
+shell may depend on any module (D22).
+
+| Command | Actions |
+|---------|---------|
+| `users:prune-orphans [--dry-run]` | `Secrets/PruneOrphanedSecrets`, `Categories/PruneOrphanedCategories`, `Identity/PruneOrphanedAuthRecords` |
+| `users:delete {email} [--force]` | `Identity/DeleteUser` |
 
 ## Application shell: global middleware
 

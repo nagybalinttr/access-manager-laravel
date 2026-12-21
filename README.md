@@ -201,6 +201,8 @@ automatically. Open <http://localhost:8080>.
 | Production asset build     | `docker compose exec node npm run build`            |
 | Reset the database         | `docker compose exec app php artisan migrate:fresh` |
 | List scheduled tasks       | `docker compose exec app php artisan schedule:list` |
+| Delete a user and their data | `docker compose exec app php artisan users:delete <email>` |
+| Delete records of deleted users | `docker compose exec app php artisan users:prune-orphans [--dry-run]` |
 | Read sent emails (log mailer) | `docker compose exec app tail -n 80 storage/logs/laravel.log` |
 
 Use `exec` for running containers. If the `node` container is not

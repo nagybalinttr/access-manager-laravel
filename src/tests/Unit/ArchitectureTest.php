@@ -47,7 +47,7 @@ arch('shared code does not depend on modules')
 
 arch('modules do not depend on the application shell')
     ->expect('App\Modules')
-    ->not->toUse(['App\Http', 'App\Providers']);
+    ->not->toUse(['App\Console', 'App\Http', 'App\Providers']);
 
 /*
 |--------------------------------------------------------------------------
