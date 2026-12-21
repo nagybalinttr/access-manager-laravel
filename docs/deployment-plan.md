@@ -157,7 +157,10 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
 -   [ ] Existing users set their passwords with "Forgot your password?"
     (the owner: done 2026-12-21; the other user: open); then tick the
     last item of ROADMAP Phase 6.
--   [ ] Check that the app sees the client IP (security events).
+-   [x] Check that the app sees the client IP (security events),
+    2026-12-21: a login over mobile data was logged with the public
+    mobile IP. From the LAN the router's address (<router-ip>) is logged:
+    hairpin NAT replaces the source address.
 -   [ ] Check that the DSM renews the Let's Encrypt certificate before
     2027-01-06 (HTTP-01 needs port 80 reachable from the internet;
     from the LAN neither 80 nor 443 answered).
@@ -178,8 +181,12 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
 -   [ ] Backups: a daily `pg_dump` script in the Synology Task Scheduler
     (root), 30 days kept, in `backups/`; Hyper Backup of that folder; a
     restore test once a month.
--   [ ] Updates: new image tag → `load` → `pg_dump` before migrating →
-    `up -d`. Rollback: the previous tag and the dump.
+-   [x] Updates: `deploy/nas/build.sh`, `upload.sh`, then `update.sh`
+    on the NAS (load → `pg_dump` before migrating → `up -d
+    --force-recreate` → migrate). Rollback: the previous version and the
+    dump. First used for 1.0.1 (nginx: look up the app container in
+    Docker's DNS; 1.0.0 answered 502 after only the app container was
+    recreated).
 -   [ ] Dev environment: after going live the real data is also in the
     dev DB. Empty it (`migrate:fresh`) and give dev a **new**
     `SECRETS_KEY`; keep `backups/`.

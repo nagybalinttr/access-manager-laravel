@@ -11,6 +11,8 @@ progress are in [`docs/deployment-plan.md`](../../docs/deployment-plan.md).
 | `.env.example` | Settings of the stack; copied to `.env` on the NAS |
 | `build.sh` | Builds both images for linux/amd64, checks them, saves them to `dist/` |
 | `check-image.sh` | Checks a built app image: no secrets or development files |
+| `upload.sh` | Copies a built version and `update.sh` to the NAS |
+| `update.sh` | On the NAS: loads a version, backs up the database, switches to it, migrates |
 
 ## How a request reaches the app
 
@@ -51,5 +53,33 @@ What the images contain:
 Migrations are not run on start (two containers start at once); the
 deployment runs them once: `php artisan migrate --force`.
 
-The remaining steps (NAS setup, first deployment, updates, backups) are
-added here as they are done.
+nginx looks up the `app` container in Docker's DNS when needed
+(`resolver 127.0.0.11`), so recreating only the app container does not
+leave nginx sending to its old address (that gave a 502 in 1.0.0).
+
+## Deploying a version
+
+```bash
+# on the Mac, after committing
+deploy/nas/build.sh 1.0.1
+NAS=<user>@<nas-address> deploy/nas/upload.sh 1.0.1
+# on the NAS
+sudo sh /volume1/docker/access-manager/update.sh 1.0.1
+```
+
+`update.sh` backs up the database into `backups/before-<version>-<time>.sql`
+before migrating. Rollback: `sudo sh update.sh <previous version>`; if a
+migration changed the data, restore that backup too.
+
+## On the NAS
+
+`/volume1/docker/access-manager/` (owner `nagybalint`, `700`, no Synology
+ACL: the `docker` shared folder's ACL lets everyone read):
+
+- `.env` (`600`) and `compose.yaml`;
+- `backups/`: database dumps, and the final legacy dump;
+- `access-manager-<version>.tar.gz`: uploaded versions.
+
+The Postgres data is in the named volume `access-manager_postgres_data`.
+SSH port forwarding is not allowed by DSM, so the app cannot be reached
+through an SSH tunnel; the DSM reverse proxy is the way in.
