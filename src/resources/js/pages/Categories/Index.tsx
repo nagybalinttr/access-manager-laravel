@@ -87,21 +87,35 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
         [handleError],
     );
 
-    // The badges; loaded again after every visit (a deleted secret or
-    // category changes them).
+    // The badges. Loaded again after every successful visit of this page
+    // (search, pagination, a deleted secret or category): a deleted secret
+    // does not change the `categories` prop, so the prop cannot be the
+    // trigger.
     useEffect(() => {
-        const controller = new AbortController();
+        let controller = new AbortController();
 
-        fetchJson<Counts>('/secret-groups/counts', controller.signal)
-            .then(setCounts)
-            .catch((error: unknown) => {
-                if (!controller.signal.aborted) {
-                    handleError(error);
-                }
-            });
+        const loadCounts = () => {
+            controller.abort();
+            controller = new AbortController();
+            const { signal } = controller;
 
-        return () => controller.abort();
-    }, [categories, handleError]);
+            fetchJson<Counts>('/secret-groups/counts', signal)
+                .then(setCounts)
+                .catch((error: unknown) => {
+                    if (!signal.aborted) {
+                        handleError(error);
+                    }
+                });
+        };
+
+        loadCounts();
+        const removeListener = router.on('success', loadCounts);
+
+        return () => {
+            removeListener();
+            controller.abort();
+        };
+    }, [handleError]);
 
     // Leaving the page or closing the group drops the secrets.
     useEffect(() => () => request.current?.abort(), []);
