@@ -84,6 +84,23 @@ return [
             ]) : [],
         ],
 
+        // Read-only source of the legacy data import (Phase 6): the
+        // legacy-db container (docker compose --profile legacy).
+        'legacy' => [
+            'driver' => 'mariadb',
+            'host' => env('LEGACY_DB_HOST', 'legacy-db'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => env('LEGACY_DB_DATABASE', 'legacy'),
+            'username' => env('LEGACY_DB_USERNAME', 'legacy'),
+            'password' => env('LEGACY_DB_PASSWORD', 'legacy'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

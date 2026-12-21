@@ -66,6 +66,32 @@ services:
     networks:
       - access-manager
 
+  # Temporary copy of the legacy MariaDB database, only for the data
+  # import (Phase 6). Starts only with --profile legacy; loads every .sql
+  # file of legacy/ (gitignored) on start. Data is kept in memory (tmpfs):
+  # nothing remains on disk when the container stops. No published port:
+  # only the app container reaches it.
+  legacy-db:
+    image: mariadb:10.11
+    container_name: access-manager-legacy-db
+    profiles: ["legacy"]
+    environment:
+      MARIADB_DATABASE: ${LEGACY_DB_DATABASE:-legacy}
+      MARIADB_USER: ${LEGACY_DB_USERNAME:-legacy}
+      MARIADB_PASSWORD: ${LEGACY_DB_PASSWORD:-legacy}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - ./legacy:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - access-manager
+
   node:
     image: node:22-alpine
     container_name: access-manager-node

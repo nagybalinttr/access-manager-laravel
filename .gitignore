@@ -1,4 +1,7 @@
 
+# Legacy database dump for the data import (Phase 6): real user data
+/legacy/
+
 # Environment files
 .env
 .env.*
