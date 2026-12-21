@@ -208,6 +208,33 @@ running, use `docker compose run --rm node <command>` instead.
 `docker compose down -v` also deletes the `postgres_data` volume and
 therefore the local database.
 
+### Changing the secrets key
+
+The username, password, and notes of a secret are encrypted with
+`SECRETS_KEY`, not `APP_KEY` (D5 in [docs/domain.md](docs/domain.md)).
+`SECRETS_PREVIOUS_KEYS` is **empty** in normal operation; it is only
+used while the key is being changed. To change the key, edit
+`src/.env` as follows:
+
+1.  Move the current `SECRETS_KEY` value to `SECRETS_PREVIOUS_KEYS`.
+2.  Generate a new key and put it into `SECRETS_KEY`:
+    `docker compose exec app php artisan key:generate --show`.
+    Secrets encrypted with the old key can still be read now.
+3.  Re-encrypt every secret with the new key:
+    `docker compose exec app php artisan secrets:reencrypt`.
+    It runs in one transaction: if a secret cannot be decrypted,
+    nothing is changed. Running it again changes nothing
+    (`0 secret(s) re-encrypted`).
+4.  Empty `SECRETS_PREVIOUS_KEYS` again and check that the secrets
+    can still be opened.
+
+Do not leave an old key in `SECRETS_PREVIOUS_KEYS`: while it is there,
+a leaked old key can still decrypt the secrets. Several old keys can
+be listed separated by commas (`base64:…,base64:…`); this is only
+needed if a change was started again before step 3 was run. Losing
+`SECRETS_KEY` makes every secret unreadable, so keep it outside the
+database as well.
+
 ### Troubleshooting
 
 -   **Page loads without styles or JavaScript:** check that the `node`
