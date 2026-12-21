@@ -178,9 +178,11 @@ Done 2026-12-21; details in `deploy/nas/README.md`.
 
 ## 6. Operations
 
--   [ ] Backups: a daily `pg_dump` script in the Synology Task Scheduler
-    (root), 30 days kept, in `backups/`; Hyper Backup of that folder; a
-    restore test once a month.
+-   [x] Backup scripts: `deploy/nas/backup.sh` and `restore-test.sh`,
+    both run by the owner on the NAS on 2026-12-21 without errors.
+-   [ ] `backup.sh` daily in the Synology Task Scheduler (root), 30 days
+    kept; `restore-test.sh` once a month; optional Hyper Backup of
+    `backups/` to another device.
 -   [x] Updates: `deploy/nas/build.sh`, `upload.sh`, then `update.sh`
     on the NAS (load → `pg_dump` before migrating → `up -d
     --force-recreate` → migrate). Rollback: the previous version and the

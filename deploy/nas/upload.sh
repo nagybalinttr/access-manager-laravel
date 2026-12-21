@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copies a built version and the update script to the NAS:
+# Copies a built version and the NAS scripts (update, backup, restore
+# test) to the NAS:
 #
 #   NAS=<user>@<nas-address> deploy/nas/upload.sh 1.0.1
 #
@@ -18,7 +19,9 @@ tar="$here/dist/access-manager-$version.tar"
 # The NAS has no SFTP, so files go through ssh.
 gzip -c "$tar" > "$tar.gz"
 ssh -i "$key" "$nas" "umask 077; cat > $dir/access-manager-$version.tar.gz" < "$tar.gz"
-ssh -i "$key" "$nas" "umask 077; cat > $dir/update.sh" < "$here/update.sh"
+for script in update.sh backup.sh restore-test.sh; do
+    ssh -i "$key" "$nas" "umask 077; cat > $dir/$script" < "$here/$script"
+done
 
 local_sum="$(shasum -a 256 "$tar.gz" | cut -d' ' -f1)"
 remote_sum="$(ssh -i "$key" "$nas" "sha256sum $dir/access-manager-$version.tar.gz" | cut -d' ' -f1)"

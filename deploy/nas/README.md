@@ -11,8 +11,10 @@ progress are in [`docs/deployment-plan.md`](../../docs/deployment-plan.md).
 | `.env.example` | Settings of the stack; copied to `.env` on the NAS |
 | `build.sh` | Builds both images for linux/amd64, checks them, saves them to `dist/` |
 | `check-image.sh` | Checks a built app image: no secrets or development files |
-| `upload.sh` | Copies a built version and `update.sh` to the NAS |
+| `upload.sh` | Copies a built version and the NAS scripts to the NAS |
 | `update.sh` | On the NAS: loads a version, backs up the database, switches to it, migrates |
+| `backup.sh` | On the NAS, daily (Task Scheduler): compressed `pg_dump`, checked, 30 days kept |
+| `restore-test.sh` | On the NAS: restores a backup into a temporary database and prints the row counts |
 
 ## How a request reaches the app
 
@@ -71,13 +73,39 @@ sudo sh /volume1/docker/access-manager/update.sh 1.0.1
 before migrating. Rollback: `sudo sh update.sh <previous version>`; if a
 migration changed the data, restore that backup too.
 
+## Backups
+
+`backup.sh` runs every day from the Synology Task Scheduler (Control
+Panel → Task Scheduler → Scheduled Task → User-defined script; user
+`root`; daily; command `sh /volume1/docker/access-manager/backup.sh`;
+email on abnormal termination). It writes
+`backups/daily-<date>-<time>.sql.gz`, keeps it only if the dump is
+complete, and deletes daily backups older than 30 days; `before-*` and
+`legacy-*` files are never deleted.
+
+Check a backup once a month, without touching the live database:
+
+```bash
+sudo sh /volume1/docker/access-manager/restore-test.sh
+```
+
+The secrets in a backup are encrypted with `SECRETS_KEY`: keep the key in
+the password manager, never next to the backups. The backups are on the
+same NAS as the database; Hyper Backup of `backups/` to another device
+protects against losing the NAS.
+
+Restoring for real: stop `app` and `scheduler`, drop and recreate the
+database, load the dump the way `restore-test.sh` does, start the stack.
+
 ## On the NAS
 
 `/volume1/docker/access-manager/` (owner `nagybalint`, `700`, no Synology
 ACL: the `docker` shared folder's ACL lets everyone read):
 
 - `.env` (`600`) and `compose.yaml`;
-- `backups/`: database dumps, and the final legacy dump;
+- `update.sh`, `backup.sh`, `restore-test.sh` (copied by `upload.sh`);
+- `backups/`: daily dumps, dumps before each update, the final legacy
+  dump;
 - `access-manager-<version>.tar.gz`: uploaded versions.
 
 The Postgres data is in the named volume `access-manager_postgres_data`.
