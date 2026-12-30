@@ -13,7 +13,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <div className="min-h-screen bg-slate-50 text-slate-900">
             <header className="border-b border-slate-200 bg-white">
                 <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-                    <Link href="/" className="text-lg font-semibold">
+                    <Link href={auth.user ? '/categories' : '/'} className="text-lg font-semibold">
                         {appName}
                     </Link>
 

@@ -4,6 +4,7 @@ namespace App\Modules\Categories\Actions;
 
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
+use App\Shared\Database\AlphabeticalOrder;
 
 class ListCategoryOptions
 {
@@ -16,7 +17,8 @@ class ListCategoryOptions
     {
         return Category::query()
             ->whereBelongsTo($user)
-            ->orderBy('name')
+            ->orderByRaw(AlphabeticalOrder::by('name'))
+            ->orderBy('id')
             ->get(['id', 'name'])
             ->map(fn (Category $category) => [
                 'id' => $category->id,

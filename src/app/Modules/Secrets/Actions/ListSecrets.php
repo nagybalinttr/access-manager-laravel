@@ -4,13 +4,12 @@ namespace App\Modules\Secrets\Actions;
 
 use App\Modules\Identity\Models\User;
 use App\Modules\Secrets\Models\Secret;
+use App\Shared\Database\AlphabeticalOrder;
 use App\Shared\Database\LikePattern;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListSecrets
 {
-    public const PER_PAGE = 10;
-
     /**
      * The user's secrets in alphabetical order, one page at a time.
      *
@@ -30,9 +29,9 @@ class ListSecrets
                 ->whereNull('category_id'))
             ->when(ctype_digit($category), fn ($query) => $query
                 ->where('category_id', (int) $category))
-            ->orderBy('title')
+            ->orderByRaw(AlphabeticalOrder::by('title'))
             ->orderBy('id')
-            ->paginate(self::PER_PAGE)
+            ->paginate($user->per_page)
             ->withQueryString()
             ->through(fn (Secret $secret) => [
                 'id' => $secret->id,

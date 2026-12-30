@@ -19,6 +19,18 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /** The items per page a user can choose for the lists. */
+    public const PER_PAGE_OPTIONS = [10, 25, 50, 100];
+
+    /**
+     * The database defaults, also on a model that was just created.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'per_page' => 10,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -29,6 +41,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'per_page' => 'integer',
         ];
     }
 }

@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import CopyButton from '@/components/CopyButton';
 import Pagination from '@/components/Pagination';
+import SelectionBar from '@/components/SelectionBar';
 import { fetchJson, SessionExpiredError } from '@/lib/fetchJson';
+import { useSelection } from '@/hooks/useSelection';
 import type { Paginated } from '@/types/pagination';
 
 type Category = {
@@ -56,6 +58,7 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
     const [open, setOpen] = useState<GroupKey | null>(null);
     const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
     const request = useRef<AbortController | null>(null);
+    const selection = useSelection(categories.data.map((category) => category.id));
 
     const handleError = useCallback((error: unknown): string => {
         if (error instanceof SessionExpiredError) {
@@ -149,6 +152,19 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
         router.delete(`/categories/${category.id}`, { preserveScroll: true });
     }
 
+    function destroySelected(ids: number[]) {
+        const what = ids.length === 1 ? '1 category' : `${ids.length} categories`;
+        if (!confirm(`Delete ${what}? Their secrets are kept without a category.`)) {
+            return;
+        }
+
+        setOpen(null);
+        router.delete('/categories', {
+            data: filters.search === '' ? { ids } : { ids, search: filters.search },
+            preserveScroll: true,
+        });
+    }
+
     function destroySecret(secret: Secret, group: GroupKey) {
         if (!confirm(`Delete the secret "${secret.title}"?`)) {
             return;
@@ -205,6 +221,7 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
                 )}
             </form>
             {errors.search && <p className="mt-1 text-sm text-red-600">{errors.search}</p>}
+            {errors.ids && <p className="mt-4 text-sm text-red-600">The selected categories could not be deleted.</p>}
 
             {categories.data.length === 0 && !showWithoutCategory ? (
                 <p className="mt-4 text-slate-600">
@@ -212,7 +229,11 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
                 </p>
             ) : (
                 <>
-                    <ul className="mt-4 divide-y divide-slate-200 rounded-xl bg-white shadow-sm">
+                    {categories.data.length > 0 && (
+                        <SelectionBar selection={selection} items="categories" onDelete={destroySelected} />
+                    )}
+
+                    <ul className="mt-2 divide-y divide-slate-200 rounded-xl bg-white shadow-sm">
                         {categories.data.map((category) => (
                             <Group
                                 key={category.id}
@@ -222,6 +243,8 @@ export default function CategoriesIndex({ categories, filters }: CategoriesIndex
                                 onToggle={() => toggle(category.id)}
                                 loaded={loaded}
                                 onDeleteSecret={(secret) => destroySecret(secret, category.id)}
+                                selected={selection.enabled ? selection.isSelected(category.id) : undefined}
+                                onSelect={() => selection.toggle(category.id)}
                                 actions={
                                     <>
                                         <Link
@@ -281,12 +304,29 @@ type GroupProps = {
     loaded: Loaded;
     onDeleteSecret: (secret: Secret) => void;
     actions: ReactNode;
+    /** Set while selecting several categories; undefined: no checkbox. */
+    selected?: boolean;
+    onSelect?: () => void;
 };
 
-function Group({ name, muted = false, count, isOpen, onToggle, loaded, onDeleteSecret, actions }: GroupProps) {
+function Group({
+    name,
+    muted = false,
+    count,
+    isOpen,
+    onToggle,
+    loaded,
+    onDeleteSecret,
+    actions,
+    selected,
+    onSelect,
+}: GroupProps) {
     return (
         <li>
             <div className="flex items-center justify-between gap-4 px-4 py-3">
+                {selected !== undefined && (
+                    <input type="checkbox" aria-label={`Select ${name}`} checked={selected} onChange={onSelect} />
+                )}
                 <button
                     type="button"
                     onClick={onToggle}

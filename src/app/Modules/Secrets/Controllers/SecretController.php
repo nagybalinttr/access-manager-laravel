@@ -6,6 +6,7 @@ use App\Modules\Categories\Actions\ListCategoryOptions;
 use App\Modules\Identity\Models\User;
 use App\Modules\Secrets\Actions\CreateSecret;
 use App\Modules\Secrets\Actions\DeleteSecret;
+use App\Modules\Secrets\Actions\DeleteSecrets;
 use App\Modules\Secrets\Actions\ListSecrets;
 use App\Modules\Secrets\Actions\ShowSecret;
 use App\Modules\Secrets\Actions\UpdateSecret;
@@ -13,6 +14,7 @@ use App\Modules\Secrets\Models\Secret;
 use App\Modules\Secrets\Requests\SecretRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -111,5 +113,30 @@ class SecretController
         }
 
         return redirect()->route('secrets.index')->with('status', 'Secret deleted.');
+    }
+
+    /**
+     * Deletes the secrets selected on the secrets list, then shows the
+     * list again with the same filters, from the first page.
+     */
+    public function destroyMany(Request $request, DeleteSecrets $deleteSecrets): RedirectResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'max:'.max(User::PER_PAGE_OPTIONS)],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'regex:/^(none|[1-9][0-9]*)$/'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var list<int|string> $ids */
+        $ids = $request->input('ids');
+
+        $count = $deleteSecrets->handle($user, array_map(intval(...), $ids));
+
+        return redirect()
+            ->route('secrets.index', array_filter($request->only('search', 'category')))
+            ->with('status', $count.' '.Str::plural('secret', $count).' deleted.');
     }
 }

@@ -272,10 +272,13 @@ fails if an unexpected field appears.
 
 The reference is `Categories\Actions\ListCategories`:
 
--   `->paginate(ListCategories::PER_PAGE)` (10) — the `?page=` parameter is
+-   `->paginate($user->per_page)` — the user's items per page (10, 25,
+    50, or 100, chosen on the profile, D24); the `?page=` parameter is
     read automatically;
--   `->orderBy('name')->orderBy('id')` — the second column keeps the
-    order stable between pages;
+-   `->orderByRaw(AlphabeticalOrder::by('name'))->orderBy('id')` —
+    Hungarian alphabetical order (D23); the second column keeps the order
+    stable between pages. `AlphabeticalOrder::by()` takes a column name
+    written in the code, never user input;
 -   `->withQueryString()` — pagination links keep `?search=`;
 -   search is an optional filter on the same list:
     `->when($search !== '', fn ($q) => $q->whereLike('name', LikePattern::contains($search)))`.
@@ -294,6 +297,15 @@ The reference is `Categories\Actions\ListCategories`:
 
 The TypeScript type for a paginator is `Paginated<T>` in
 `resources/js/types/pagination.d.ts`.
+
+Deleting several items of a list (D25): the page uses
+`hooks/useSelection.ts` (the selected ids among the visible ones) and
+`components/SelectionBar.tsx` ("Select multiple", "Select all on this
+page", "Delete selected"), and sends `router.delete('/secrets', { data:
+{ ids, ...filters } })`. The action (`DeleteSecrets`, `DeleteCategories`)
+deletes `whereBelongsTo($user)->whereKey($ids)` in a transaction and
+throws `AuthorizationException` (403, rolled back) when fewer rows were
+deleted than ids were sent.
 
 ## Dependencies between modules
 
@@ -362,6 +374,7 @@ Shared code is grouped by technical topic:
 | Class                                | Used by                          | Purpose                                          |
 |--------------------------------------|----------------------------------|--------------------------------------------------|
 | `App\Shared\Database\LikePattern`    | `ListCategories`, `ListSecrets`  | Escapes a search term for `whereLike()`.         |
+| `App\Shared\Database\AlphabeticalOrder` | the `List…` actions of Categories and Secrets | `ORDER BY` expression with the `hu-x-icu` collation (D23). |
 
 It was moved to Shared when the second module (Secrets) needed it;
 until then it was a private method of `ListCategories`.
@@ -380,8 +393,9 @@ until then it was a private method of `ListCategories`.
 | Folder        | Contains                                                  | Example                                   |
 |---------------|-----------------------------------------------------------|-------------------------------------------|
 | `pages/`      | Inertia pages only — every file is resolved as a page     | `pages/Secrets/Show.tsx`                  |
-| `components/` | React components used by more than one page               | `Pagination`, `SecretForm`, `CopyButton`  |
+| `components/` | React components used by more than one page               | `Pagination`, `SecretForm`, `CopyButton`, `SelectionBar` |
 | `layouts/`    | Page layouts                                              | `AppLayout`                               |
+| `hooks/`      | React hooks used by more than one page                    | `useSelection`                            |
 | `lib/`        | Plain TypeScript functions, no React                      | `generatePassword`, `fetchJson`           |
 | `types/`      | Shared type declarations                                  | `Paginated<T>`, shared Inertia props      |
 

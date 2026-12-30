@@ -5,6 +5,7 @@ namespace App\Modules\Secrets\Actions;
 use App\Modules\Categories\Models\Category;
 use App\Modules\Identity\Models\User;
 use App\Modules\Secrets\Models\Secret;
+use App\Shared\Database\AlphabeticalOrder;
 
 class ListCategorySecrets
 {
@@ -24,7 +25,7 @@ class ListCategorySecrets
                 fn ($query) => $query->whereNull('category_id'),
                 fn ($query) => $query->whereBelongsTo($category),
             )
-            ->orderBy('title')
+            ->orderByRaw(AlphabeticalOrder::by('title'))
             ->orderBy('id')
             ->get()
             ->map(fn (Secret $secret) => [

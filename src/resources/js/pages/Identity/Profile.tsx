@@ -5,10 +5,12 @@ type ProfileProps = {
     profile: {
         name: string;
         email: string;
+        per_page: number;
     };
+    perPageOptions: number[];
 };
 
-export default function Profile({ profile }: ProfileProps) {
+export default function Profile({ profile, perPageOptions }: ProfileProps) {
     const { status } = usePage().props;
 
     return (
@@ -20,6 +22,11 @@ export default function Profile({ profile }: ProfileProps) {
             <div className="mt-6 grid gap-6 md:grid-cols-2">
                 <ProfileInformationForm profile={profile} saved={status === 'profile-information-updated'} />
                 <PasswordForm saved={status === 'password-updated'} />
+                <PreferencesForm
+                    perPage={profile.per_page}
+                    options={perPageOptions}
+                    saved={status === 'preferences-updated'}
+                />
             </div>
         </>
     );
@@ -169,6 +176,55 @@ function PasswordForm({ saved }: { saved: boolean }) {
                     Change password
                 </button>
                 {saved && <p className="text-sm text-green-700">Password changed.</p>}
+            </div>
+        </form>
+    );
+}
+
+function PreferencesForm({ perPage, options, saved }: { perPage: number; options: number[]; saved: boolean }) {
+    const { data, setData, put, processing, errors } = useForm({
+        per_page: perPage,
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        put('/profile/preferences', { preserveScroll: true });
+    }
+
+    return (
+        <form onSubmit={submit} className="space-y-4 rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold">Preferences</h2>
+
+            <div>
+                <label htmlFor="per_page" className="block text-sm font-medium">
+                    Items per page
+                </label>
+                <select
+                    id="per_page"
+                    value={data.per_page}
+                    onChange={(event) => setData('per_page', Number(event.target.value))}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                >
+                    {options.map((option) => (
+                        <option key={option} value={option}>
+                            {option}
+                        </option>
+                    ))}
+                </select>
+                <p className="mt-1 text-sm text-slate-500">On the secrets and categories lists.</p>
+                {errors.per_page && <p className="mt-1 text-sm text-red-600">{errors.per_page}</p>}
+            </div>
+
+            <div className="flex items-center gap-4">
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="rounded-md bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+                >
+                    Save
+                </button>
+                {saved && <p className="text-sm text-green-700">Saved.</p>}
             </div>
         </form>
     );

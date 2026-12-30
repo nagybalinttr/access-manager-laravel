@@ -22,6 +22,8 @@ Route::middleware(['web', 'auth', 'cache.headers:no_store;private', 'inertia.enc
     Route::put('/secrets/{secret}', [SecretController::class, 'update'])
         ->name('secrets.update')
         ->can('update', 'secret');
+    Route::delete('/secrets', [SecretController::class, 'destroyMany'])
+        ->name('secrets.destroy-many');
     Route::delete('/secrets/{secret}', [SecretController::class, 'destroy'])
         ->name('secrets.destroy')
         ->can('delete', 'secret');

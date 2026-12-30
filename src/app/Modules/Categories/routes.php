@@ -16,6 +16,8 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::put('/categories/{category}', [CategoryController::class, 'update'])
         ->name('categories.update')
         ->can('update', 'category');
+    Route::delete('/categories', [CategoryController::class, 'destroyMany'])
+        ->name('categories.destroy-many');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
         ->name('categories.destroy')
         ->can('delete', 'category');
